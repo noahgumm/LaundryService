@@ -1,6 +1,6 @@
 {
   // Cloudflare serves the built site. The booking function runs on Supabase.
-  "name": "laundry-service",
+  "name": "laundryservice",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./build" }
 }
