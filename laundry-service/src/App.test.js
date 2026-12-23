@@ -1,8 +1,94 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import App from './App';
+import { getAvailability, placeOrder } from './api/bookings';
+import { createCardForm, getCardToken } from './api/square';
 
-test('renders learn react link', () => {
+jest.mock('./api/bookings', () => ({
+  ...jest.requireActual('./api/bookings'),
+  getAvailability: jest.fn(),
+  placeOrder: jest.fn(),
+}));
+
+// Stand-in for Square's card form, which only loads from their site.
+jest.mock('./api/square', () => ({ createCardForm: jest.fn(), getCardToken: jest.fn() }));
+
+const dayFromNow = (count) => {
+  const { addDays, toDateString } = jest.requireActual('./api/bookings');
+  return toDateString(addDays(new Date(), count));
+};
+
+beforeEach(() => {
+  Object.defineProperty(window, 'crypto', { value: { randomUUID: () => 'test-id' }, configurable: true });
+  createCardForm.mockResolvedValue({ destroy: jest.fn() });
+  getCardToken.mockResolvedValue('card-token');
+  getAvailability.mockResolvedValue({
+    earliestPickup: dayFromNow(1),
+    latestPickup: dayFromNow(60),
+    fullDays: [],
+    prices: { bag: 35, sameDay: 5, extra: 2 },
+    extras: ['Stain treatment', 'Scent beads', 'Fabric softener'],
+    maxBags: 10,
+    maxDaysToDropoff: 5,
+    square: { applicationId: 'app', locationId: 'loc', scriptUrl: 'https://example.com/square.js' },
+  });
+});
+
+const openDay = () => document.querySelector('.react-datepicker__day:not(.react-datepicker__day--disabled)');
+
+async function goToReview(phone = '417-555-0100') {
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+  userEvent.click(screen.getByText('Book Now!'));
+  userEvent.click(await screen.findByLabelText(/Drop-off Dates/));
+  userEvent.click(openDay());
+  userEvent.click(openDay()); // Same day twice: same day drop off
+  userEvent.click(screen.getByText('Next'));
+  userEvent.type(screen.getByLabelText(/^Name/), 'Pat');
+  userEvent.type(screen.getByLabelText(/^Email/), 'pat@example.com');
+  userEvent.type(screen.getByLabelText(/^Phone/), phone);
+  userEvent.type(screen.getByLabelText(/^Pickup address/), '1 Main St');
+  userEvent.click(screen.getByLabelText('Scent beads'));
+  userEvent.click(screen.getByText('Next'));
+  if (!screen.queryByText('Place Order')) return;
+  userEvent.click(screen.getByLabelText(/Save my card/));
+  await waitFor(() => expect(screen.getByText('Place Order')).toBeEnabled());
+}
+
+test('books a same day order', async () => {
+  placeOrder.mockResolvedValue({
+    orderNumber: 1001, pickupDate: dayFromNow(1), dropoffDate: dayFromNow(1), email: 'pat@example.com', total: 42,
+  });
+  await goToReview();
+  expect(screen.getByText('Total: $42')).toBeInTheDocument();
+  userEvent.click(screen.getByText('Place Order'));
+
+  expect(await screen.findByText("You're booked!")).toBeInTheDocument();
+  const order = placeOrder.mock.calls[0][0];
+  expect(order.pickupDate).toBe(order.dropoffDate);
+  expect(order).toMatchObject({ requestId: 'test-id', cardToken: 'card-token', bags: 1, extras: ['Scent beads'] });
+});
+
+test('sends the customer back to the dates if the day fills up', async () => {
+  placeOrder.mockRejectedValue(Object.assign(new Error('That pickup day just filled up.'), { pickNewDay: true }));
+  await goToReview();
+  userEvent.click(screen.getByText('Place Order'));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('filled up');
+  expect(screen.getByLabelText(/Drop-off Dates/)).toHaveValue('');
+});
+
+test("shows card problems without placing the order", async () => {
+  placeOrder.mockClear();
+  getCardToken.mockRejectedValue(new Error('Card number is not valid'));
+  await goToReview();
+  userEvent.click(screen.getByText('Place Order'));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Card number is not valid');
+  expect(placeOrder).not.toHaveBeenCalled();
+});
+
+test('asks for a full phone number before the payment step', async () => {
+  await goToReview('555-0100');
+  expect(screen.getByRole('alert')).toHaveTextContent('phone number with area code');
+  expect(screen.queryByText('Place Order')).not.toBeInTheDocument();
 });

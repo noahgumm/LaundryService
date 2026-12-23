@@ -1,0 +1,5 @@
+project_id = "laundry-service"
+
+# Customers don't log in, so the booking function has to accept public requests.
+[functions.bookings]
+verify_jwt = false

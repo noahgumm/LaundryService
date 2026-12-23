@@ -1,0 +1,5 @@
+/* Longer than one screen, so let it grow instead of being cut off */
+#terms {
+  height: auto;
+  min-height: 100vh;
+}
