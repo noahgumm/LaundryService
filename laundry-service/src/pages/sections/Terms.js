@@ -6,6 +6,7 @@ export function TermsText() {
     return (<>
         <h3>Booking</h3>
         <ul>
+            <li>We only serve addresses in the city of Springfield, MO. Orders outside the city are canceled, and you aren't charged.</li>
             <li>Pickups can be booked up to 60 days ahead. Book by 10PM for pickup the next day.</li>
             <li>Pickups are limited each day. A booking is confirmed once you get an order number.</li>
         </ul>
@@ -50,7 +51,9 @@ export function TermsText() {
 
 export default function Terms() {
         return <div className="section" id="terms">
-            <h2>Terms and Conditions</h2>
-            <TermsText />
+            <div className="section-inner">
+                <h2>Terms and Conditions</h2>
+                <div className="terms-columns"><TermsText /></div>
+            </div>
         </div>;
 }

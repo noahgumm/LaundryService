@@ -13,7 +13,7 @@ function findProblem({name, email, phone, address}) {
     return "";
 }
 
-export default function CheckoutDetails({details, setDetails, extras, maxBags, onBack, onNext}) {
+export default function CheckoutDetails({details, setDetails, extras, extraPrice, maxBags, onBack, onNext}) {
     const [error, setError] = useState("");
 
     const handleChange = (event) => {
@@ -37,33 +37,33 @@ export default function CheckoutDetails({details, setDetails, extras, maxBags, o
 
     return (<form className="checkout-userinfo" onSubmit={handleSubmit}>
         <div>
-            <label htmlFor="name">Name: </label>
+            <label htmlFor="name">Name</label>
             <input id="name" name="name" autoComplete="name" maxLength={100} required
                 value={details.name} onChange={handleChange} />
         </div>
         <div>
-            <label htmlFor="email">Email: </label>
+            <label htmlFor="email">Email</label>
             <input id="email" name="email" type="email" autoComplete="email" maxLength={254} required
                 value={details.email} onChange={handleChange} />
         </div>
         <div>
-            <label htmlFor="phone">Phone: </label>
+            <label htmlFor="phone">Phone</label>
             <input id="phone" name="phone" type="tel" autoComplete="tel" maxLength={30} required
                 placeholder="417-555-0100"
                 value={details.phone} onChange={handleChange} />
         </div>
         <div>
-            <label htmlFor="address">Pickup address: </label>
+            <label htmlFor="address">Pickup address (Springfield city only)</label>
             <input id="address" name="address" autoComplete="street-address" maxLength={200} required
                 value={details.address} onChange={handleChange} />
         </div>
         <div>
-            <label htmlFor="bags">13 gallon bags: </label>
+            <label htmlFor="bags">13 gallon bags</label>
             <input id="bags" name="bags" type="number" min={1} max={maxBags} required
                 value={details.bags} onChange={handleChange} />
         </div>
         <fieldset>
-            <legend>Wash extras</legend>
+            <legend>Extras (+${extraPrice} each, per bag)</legend>
             {extras.map((extra) => (
                 <label key={extra}>
                     <input type="checkbox" checked={details.extras.includes(extra)}
@@ -73,7 +73,7 @@ export default function CheckoutDetails({details, setDetails, extras, maxBags, o
             ))}
         </fieldset>
         <div>
-            <label htmlFor="notes">Notes: </label>
+            <label htmlFor="notes">Notes</label>
             <textarea id="notes" name="notes" maxLength={500}
                 value={details.notes} onChange={handleChange} />
         </div>

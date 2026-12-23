@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css"
+import "../styles/bookingstyles.css"
 import CheckoutDetails from "./CheckoutDetails";
 import CheckoutFinal from "./CheckoutFInal";
 import { getAvailability, placeOrder, toDateString, fromDateString, addDays } from "../api/bookings";
+
+const steps = ["Days", "Details", "Payment"];
 
 const emptyDetails = {name: "", email: "", phone: "", address: "", bags: 1, extras: [], notes: ""};
 
@@ -58,7 +61,7 @@ export default function Booking({pageIDHook}) {
     }
 
     if (confirmation) {
-        return (<div className="checkout-confirmed">
+        return (<div className="checkout checkout-confirmed">
             <h1>You're booked!</h1>
             <p>Order #{confirmation.orderNumber}</p>
             <p>Pickup: {fromDateString(confirmation.pickupDate).toLocaleDateString()}. Leave your bags out before 8AM.</p>
@@ -72,23 +75,35 @@ export default function Booking({pageIDHook}) {
 
     if (!availability?.square) {
         const message = error || (availability ? "Online booking isn't set up yet." : "Loading available days...");
-        return (<div>
+        return (<div className="checkout">
             <p role={error ? "alert" : "status"}>{message}</p>
-            <button onClick={() => pageIDHook(0)}>Back</button>
+            <div className="checkout-buttons">
+                <button onClick={() => pageIDHook(0)}>Back</button>
+            </div>
         </div>);
     }
 
     // Full days only block pickups, so they open back up while choosing the drop-off.
     const choosingDropoff = pickupDate && !dropoffDate;
 
-    return (<div>
+    return (<div className="checkout">
+        <h1>Schedule your pickup</h1>
+        <ol className="checkout-steps">
+            {steps.map((step, index) => (
+                <li key={step} aria-current={index === checkoutStep ? "step" : undefined}>{step}</li>
+            ))}
+        </ol>
         {error && <p role="alert">{error}</p>}
 
         {checkoutStep === 0 && (
         <div className="checkout-datepick">
-            <label htmlFor="dates">Pickup & Drop-off Dates:</label>
+            <h2 role="status">
+                {!pickupDate ? "Choose your pickup day"
+                    : !dropoffDate ? "Now choose your drop-off day"
+                    : "Your days are set"}
+            </h2>
             <DatePicker
-                id="dates"
+                inline
                 selectsRange={true}
                 startDate={pickupDate}
                 endDate={dropoffDate}
@@ -96,18 +111,17 @@ export default function Booking({pageIDHook}) {
                 minDate={choosingDropoff ? pickupDate : fromDateString(availability.earliestPickup)}
                 maxDate={choosingDropoff ? addDays(pickupDate, availability.maxDaysToDropoff) : fromDateString(availability.latestPickup)}
                 excludeDates={choosingDropoff ? [] : availability.fullDays.map(fromDateString)}
-                shouldCloseOnSelect={false} // Keeps popup open until drop-off is picked
-                isClearable={true}
-                placeholderText="Select pickup and drop-off"
-                dateFormat="MMM d, yyyy"
             />
-            <p>Click the same day twice for same day drop off (+${availability.prices.sameDay}).</p>
+            <p>Tap the same day twice for same day drop off (+${availability.prices.sameDay}).</p>
 
             {pickupDate && (
                 <p>Pickup: {pickupDate.toLocaleDateString()}</p>
             )}
             {dropoffDate && (
                 <p>Drop-off: {dropoffDate.toLocaleDateString()}</p>
+            )}
+            {pickupDate && (
+                <button className="link-button" onClick={() => setDateRange([null, null])}>Clear days</button>
             )}
             <div className="checkout-buttons">
                 <button onClick={() => pageIDHook(0)}>Back</button>
@@ -120,6 +134,7 @@ export default function Booking({pageIDHook}) {
             details={details}
             setDetails={setDetails}
             extras={availability.extras}
+            extraPrice={availability.prices.extra}
             maxBags={availability.maxBags}
             onBack={decrementCheckoutStep}
             onNext={incrementCheckoutStep}

@@ -1,12 +1,17 @@
+import Washer from "../../components/Washer";
 import "../../styles/introstyles.css"
 
 export default function Intro({pageIDHook}) {
         return <div className="section" id="intro">
-            <h1>Springfield MObile Laundry</h1>
-            <p>Mobile Laundry Service Operating out of Springfield, MO</p>
-            <p>Schedule your sameday pickup and dropoff today!</p>
-            <p>Pickups start as early as tomorrow. Book by 10PM for next day pickup.</p>
-
-            <button className="scheduleButton" onClick={() => pageIDHook(1)}>Schedule Pickup</button>
+            <div className="section-inner intro-layout">
+                <div className="intro-text">
+                    <h1>Springfield MObile Laundry</h1>
+                    <p className="intro-lead">Fresh laundry, picked up from your porch and dropped back off, even the same day.</p>
+                    <button className="scheduleButton" onClick={() => pageIDHook(1)}>Schedule Pickup</button>
+                    <p><strong>Serving the city of Springfield, MO.</strong><br />
+                        Pickups start as early as tomorrow. Book by 10PM for next day pickup.</p>
+                </div>
+                <div className="intro-art"><Washer /></div>
+            </div>
         </div>;
 }

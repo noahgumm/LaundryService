@@ -1,21 +1,86 @@
+@font-face {
+  font-family: 'Bagel Fat One';
+  src: url('../fonts/bagel-fat-one-latin-400-normal.woff2') format('woff2');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Jost';
+  src: url('../fonts/jost-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --mint: #bee3db;
+  --mint-light: #e6f5f1;
+  --mint-deep: #8fd0c3;
+  --orange: #ee7f37;
+  --apricot: #ffbf69;
+  --display: 'Bagel Fat One', 'Arial Rounded MT Bold', sans-serif;
+  --outline: 3px solid #000;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-top: 4.5rem;
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
-  padding: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
+  background-color: var(--mint);
+  color: #000;
+  font: 1.125rem/1.55 'Jost', 'Century Gothic', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+h1, h2, h3 {
+  margin: 0 0 0.6em;
+  font-family: var(--display);
+  font-weight: 400;
+  line-height: 1.08;
+  text-wrap: balance;
 }
 
-html {
-    scroll-padding-top: 3em;
-    scroll-behavior: smooth;
+h2 {
+  font-size: clamp(1.9rem, 4.5vw, 2.9rem);
 }
 
-/* ffbf69 and bee3db */
+h3 {
+  font-size: 1.35rem;
+}
+
+button {
+  padding: 0.55em 1.3em;
+  border: var(--outline);
+  border-radius: 999px;
+  background-color: #fff;
+  color: #000;
+  font: 600 1.05rem 'Jost', sans-serif;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background-color: var(--apricot);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 3px solid #000;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

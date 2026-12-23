@@ -1,5 +1,31 @@
-/* Longer than one screen, so let it grow instead of being cut off */
 #terms {
-  height: auto;
-  min-height: 100vh;
+  background-color: var(--mint);
+}
+
+.terms-columns {
+  columns: 2;
+  column-gap: 4rem;
+}
+
+.terms-columns h3,
+.checkout details h3 {
+  margin: 0 0 0.4em;
+  break-after: avoid;
+}
+
+.terms-columns ul,
+.checkout details ul {
+  margin: 0 0 2rem;
+  padding-left: 1.2rem;
+}
+
+.terms-columns li {
+  margin-bottom: 0.4em;
+  break-inside: avoid;
+}
+
+@media (max-width: 820px) {
+  .terms-columns {
+    columns: 1;
+  }
 }

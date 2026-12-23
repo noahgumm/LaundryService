@@ -1,0 +1,89 @@
+#intro {
+  overflow: clip; /* Keeps the sunburst inside this section */
+  padding-block: clamp(2.5rem, 5vw, 4rem);
+}
+
+.intro-layout {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  gap: 2rem;
+}
+
+.intro-text {
+  position: relative;
+  z-index: 1;
+}
+
+#intro h1 {
+  margin-bottom: 0.35em;
+  font-size: clamp(3rem, 7.6vw, 6rem);
+  line-height: 0.95;
+  text-wrap: wrap;
+}
+
+.intro-lead {
+  max-width: 28rem;
+  margin: 0 0 1.5rem;
+  font-size: 1.4rem;
+  line-height: 1.4;
+}
+
+.scheduleButton {
+  padding: 0.6em 1.5em;
+  background-color: var(--orange);
+  box-shadow: 0 5px 0 #000;
+  font: 1.45rem var(--display);
+}
+
+.scheduleButton:active {
+  box-shadow: 0 1px 0 #000;
+  transform: translateY(4px);
+}
+
+/* Sunburst like an old detergent box */
+.intro-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.intro-art::before {
+  content: '';
+  position: absolute;
+  width: 165%;
+  aspect-ratio: 1;
+  background: repeating-conic-gradient(var(--apricot) 0 7.5deg, transparent 7.5deg 15deg);
+  mask-image: radial-gradient(closest-side, #000 45%, transparent);
+}
+
+.washer {
+  position: relative;
+  width: min(100%, 27rem);
+}
+
+.washer-load {
+  transform-box: view-box;
+  transform-origin: 200px 272px;
+  animation: tumble 9s linear infinite;
+}
+
+@keyframes tumble {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .washer-load {
+    animation: none;
+  }
+}
+
+@media (max-width: 820px) {
+  .intro-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .washer {
+    width: min(72%, 19rem);
+  }
+}

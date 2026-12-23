@@ -2,7 +2,7 @@
 export const PRICES = {
   bag: 35,
   sameDay: 5,
-  extra: 2, // each, once per order
+  extra: 2, // each, for every bag
 };
 
 export const EXTRAS = ["Stain treatment", "Scent beads", "Fabric softener"];
@@ -66,7 +66,7 @@ export function bookingWindow(now = new Date()) {
 
 export function calculateTotal(order: Order): number {
   return order.bags * PRICES.bag +
-    order.extras.length * PRICES.extra +
+    order.bags * order.extras.length * PRICES.extra +
     (order.pickupDate === order.dropoffDate ? PRICES.sameDay : 0);
 }
 

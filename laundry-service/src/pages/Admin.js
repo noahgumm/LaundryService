@@ -1,4 +1,5 @@
 import { useState } from "react";
+import "../styles/bookingstyles.css"
 import { getOrders, changeOrder, fromDateString } from "../api/bookings";
 
 const paymentText = {
@@ -33,23 +34,23 @@ export default function Admin() {
     }
 
     if (!orders) {
-        return (<form onSubmit={(event) => { event.preventDefault(); run(() => getOrders(password)); }}>
+        return (<form className="checkout" onSubmit={(event) => { event.preventDefault(); run(() => getOrders(password)); }}>
             <h1>Orders</h1>
             {error && <p role="alert">{error}</p>}
-            <label htmlFor="password">Password: </label>
+            <label htmlFor="password">Password</label>
             <input id="password" type="password" autoComplete="current-password" required
                 value={password} onChange={(event) => setPassword(event.target.value)} />
             <button disabled={busy}>Sign in</button>
         </form>);
     }
 
-    return (<div>
+    return (<div className="checkout">
         <h1>Orders</h1>
         <button onClick={() => run(() => getOrders(password))} disabled={busy}>Refresh</button>
         {error && <p role="alert">{error}</p>}
         {orders.length === 0 && <p>No open orders.</p>}
         {orders.map((order) => (
-            <div key={order.id}>
+            <div key={order.id} className="order">
                 <h2>#{order.id}: {order.name}</h2>
                 <p>Pickup {fromDateString(order.pickup_date).toLocaleDateString()},
                     drop-off {fromDateString(order.dropoff_date).toLocaleDateString()}</p>

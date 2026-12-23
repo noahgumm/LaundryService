@@ -36,10 +36,10 @@ beforeEach(() => {
 
 const openDay = () => document.querySelector('.react-datepicker__day:not(.react-datepicker__day--disabled)');
 
-async function goToReview(phone = '417-555-0100') {
+async function goToReview(phone = '417-555-0100', bags = '1') {
   render(<App />);
   userEvent.click(screen.getByText('Schedule Pickup'));
-  userEvent.click(await screen.findByLabelText(/Drop-off Dates/));
+  await screen.findByText('Choose your pickup day');
   userEvent.click(openDay());
   userEvent.click(openDay()); // Same day twice: same day drop off
   userEvent.click(screen.getByText('Next'));
@@ -47,6 +47,8 @@ async function goToReview(phone = '417-555-0100') {
   userEvent.type(screen.getByLabelText(/^Email/), 'pat@example.com');
   userEvent.type(screen.getByLabelText(/^Phone/), phone);
   userEvent.type(screen.getByLabelText(/^Pickup address/), '1 Main St');
+  userEvent.clear(screen.getByLabelText(/bags/));
+  userEvent.type(screen.getByLabelText(/bags/), bags);
   userEvent.click(screen.getByLabelText('Scent beads'));
   userEvent.click(screen.getByText('Next'));
   if (!screen.queryByText('Place Order')) return;
@@ -73,8 +75,8 @@ test('sends the customer back to the dates if the day fills up', async () => {
   await goToReview();
   userEvent.click(screen.getByText('Place Order'));
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('filled up');
-  expect(screen.getByLabelText(/Drop-off Dates/)).toHaveValue('');
+  expect(await screen.findByText(/filled up/)).toBeInTheDocument();
+  expect(screen.getByText('Choose your pickup day')).toBeInTheDocument();
 });
 
 test("shows card problems without placing the order", async () => {
@@ -91,4 +93,10 @@ test('asks for a full phone number before the payment step', async () => {
   await goToReview('555-0100');
   expect(screen.getByRole('alert')).toHaveTextContent('phone number with area code');
   expect(screen.queryByText('Place Order')).not.toBeInTheDocument();
+});
+
+test('charges extras for every bag', async () => {
+  await goToReview('417-555-0100', '3');
+  expect(screen.getByText('Scent beads: 3 x $2')).toBeInTheDocument();
+  expect(screen.getByText('Total: $116')).toBeInTheDocument(); // 3 x $35 + 3 x $2 + $5 same day
 });

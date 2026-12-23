@@ -1,0 +1,52 @@
+#pricing {
+  border-block: var(--outline);
+  background-color: var(--orange);
+}
+
+/* A shop sign under a striped awning */
+.price-sign {
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: 5.5rem clamp(1.25rem, 5vw, 3.5rem) 1.5rem;
+  border: var(--outline);
+  border-radius: 0 0 24px 24px;
+  background:
+    linear-gradient(#000, #000) 0 3.5rem / 100% 3px no-repeat,
+    repeating-linear-gradient(90deg, var(--mint) 0 2.5rem, #fff 2.5rem 5rem) 0 0 / 100% 3.5rem no-repeat,
+    #fff;
+}
+
+.price-sign h2 {
+  margin-bottom: 0.3em;
+}
+
+.price-sign table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.price-sign th {
+  position: absolute;
+  clip-path: inset(50%); /* For screen readers. The table explains itself visually. */
+}
+
+.price-sign td {
+  padding: 1.1rem 0;
+  border-top: var(--outline);
+}
+
+.price-sign td:first-child {
+  padding-right: 1.5rem;
+}
+
+.price-sign td:last-child {
+  font: clamp(2.4rem, 7vw, 3.6rem)/1 var(--display);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.price-sign strong {
+  display: block;
+  font-size: 1.35rem;
+  line-height: 1.3;
+}

@@ -37,7 +37,7 @@ export default function CheckoutFinal({pickupDate, dropoffDate, details, prices,
     const bags = Number(details.bags);
     const sameDay = pickupDate.toDateString() === dropoffDate.toDateString();
     const total = bags * prices.bag
-        + details.extras.length * prices.extra
+        + bags * details.extras.length * prices.extra
         + (sameDay ? prices.sameDay : 0);
 
     const busy = submitting || checkingCard;
@@ -57,16 +57,19 @@ export default function CheckoutFinal({pickupDate, dropoffDate, details, prices,
     }
 
     return (<form className="checkout-confirmpay" onSubmit={handleSubmit}>
-        <p>Pickup: {pickupDate.toLocaleDateString()}</p>
-        <p>Drop-off: {dropoffDate.toLocaleDateString()}</p>
-        <p>{details.name}, {details.email}, {details.phone}</p>
-        <p>{details.address}</p>
-        {details.notes && <p>Notes: {details.notes}</p>}
+        <h2>Review your order</h2>
+        <div className="receipt">
+            <p>Pickup: {pickupDate.toLocaleDateString()}</p>
+            <p>Drop-off: {dropoffDate.toLocaleDateString()}</p>
+            <p>{details.name}, {details.email}, {details.phone}</p>
+            <p>{details.address}</p>
+            {details.notes && <p>Notes: {details.notes}</p>}
 
-        <p>Bags: {bags} x ${prices.bag}</p>
-        {details.extras.map((extra) => <p key={extra}>{extra}: ${prices.extra}</p>)}
-        {sameDay && <p>Same day drop off: ${prices.sameDay}</p>}
-        <p><strong>Total: ${total}</strong></p>
+            <p>Bags: {bags} x ${prices.bag}</p>
+            {details.extras.map((extra) => <p key={extra}>{extra}: {bags} x ${prices.extra}</p>)}
+            {sameDay && <p>Same day drop off: ${prices.sameDay}</p>}
+            <p className="receipt-total"><strong>Total: ${total}</strong></p>
+        </div>
 
         <h2>Payment</h2>
         <p>Secure payment powered by Square. We never see or store your full card number.</p>
@@ -76,10 +79,10 @@ export default function CheckoutFinal({pickupDate, dropoffDate, details, prices,
             <summary>Read the Terms and Conditions</summary>
             <TermsText />
         </details>
-        <label>
+        <label className="consent">
             <input type="checkbox" required />
-            I agree to the Terms and Conditions. Save my card for this order. I agree to a ${total} hold the day before pickup
-            and a ${total} charge after my laundry is dropped off.
+            <span>I agree to the Terms and Conditions. Save my card for this order. I agree to a ${total} hold the day
+            before pickup and a ${total} charge after my laundry is dropped off.</span>
         </label>
 
         <div className="checkout-buttons">
