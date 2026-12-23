@@ -1,7 +1,7 @@
 import NavBar from './components/Navbar';
 import Intro from './pages/sections/Intro';
+import HowItWorks from './pages/sections/HowItWorks';
 import Pricing from './pages/sections/Pricing';
-import BookSection from './pages/sections/BookSection';
 import Terms from './pages/sections/Terms';
 import Booking from "./pages/Booking"
 import Admin from "./pages/Admin"
@@ -24,8 +24,8 @@ function App() {
       <div className="App">
         <NavBar />
         <Intro pageIDHook = {setPageIDHook}/>
+        <HowItWorks />
         <Pricing />
-        <BookSection pageIDHook = {setPageIDHook}/>
         <Terms />
       </div>
     );

@@ -2,6 +2,7 @@ import "../../styles/pricingstyles.css"
 
 export default function Pricing() {
         return <div className="section" id="pricing">
+            <h2>Pricing</h2>
             <table>
                 <thead>
                     <tr>
@@ -28,19 +29,5 @@ export default function Pricing() {
                     </tr>
                 </tbody>
             </table>
-            <h2>How it works</h2>
-            <ul>
-                <li>Schedule your pickup here on the website.</li>
-                <li>Leave your clothes out on your porch before 8AM.</li>
-                <li>Your clean clothes are left on your front porch the next day!</li>
-                <li>Same day drop off orders will be left on the front porch by 10PM at the latest.</li>
-                <li>Need to cancel or change your order? Reply to your confirmation email.</li>
-            </ul>
-            <h2>Why choose Springfield Mobile Laundry Services?</h2>
-            <ul>
-                <li>Our services are speedy!</li>
-                <li>Small owner-operated business run by a Springfield local!</li>
-                <li>Services are secure. You aren't charged until your drop off is confirmed!</li>
-            </ul>
         </div>;
 }

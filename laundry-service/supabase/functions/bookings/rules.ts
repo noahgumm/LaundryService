@@ -9,7 +9,7 @@ export const EXTRAS = ["Stain treatment", "Scent beads", "Fabric softener"];
 
 export const MAX_BAGS = 10;
 const BOOK_AHEAD_DAYS = 60;
-const CUTOFF_HOUR = 22; // 10 PM, Springfield time. Update BookSection.js and Terms.js if this changes.
+const CUTOFF_HOUR = 22; // 10 PM, Springfield time. Update Intro.js and Terms.js if this changes.
 // A Square hold lasts 7 days and is placed the day before pickup, so keep this at 5 or less.
 export const MAX_DAYS_TO_DROPOFF = 5;
 

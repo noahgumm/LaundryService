@@ -38,7 +38,7 @@ const openDay = () => document.querySelector('.react-datepicker__day:not(.react-
 
 async function goToReview(phone = '417-555-0100') {
   render(<App />);
-  userEvent.click(screen.getByText('Book Now!'));
+  userEvent.click(screen.getByText('Schedule Pickup'));
   userEvent.click(await screen.findByLabelText(/Drop-off Dates/));
   userEvent.click(openDay());
   userEvent.click(openDay()); // Same day twice: same day drop off

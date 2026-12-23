@@ -1,33 +1,19 @@
 .navbar {
     position: sticky;
-    margin: 0;
-    padding: 0;
     top: 0;
-    width: 100vw;
+    z-index: 1;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    height: 2em;
+    background-color: #bee3db; /* Same as the page, so sections scroll behind it */
 
-    font-size: 1.5rem;
+    font-size: clamp(1rem, 4vw, 1.5rem);
     font-weight: bold;
 }
 
-a {
-    position: relative;
+.navbar a {
     color: black;
     text-decoration: none;
-    margin: auto;
-    padding: 5% auto;
-    left: auto;
-    right: auto;
-}
-
-a:nth-of-type(2) {
-    right: 1em;
-}
-a:first-of-type {
-    position: absolute;
-    left: 0.5em;
-}
-
-a:last-of-type{
-    position: absolute;
-    right: 0.5em;
+    white-space: nowrap;
 }

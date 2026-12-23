@@ -72,7 +72,7 @@ Your orders page is your site's address with `/#admin` on the end.
 - **Check for unsent emails:** a blank `notified_at` means something didn't go through. The
   function's logs say why. Each new order retries anything unsent from the last 7 days.
 - **Change prices:** `functions/bookings/rules.ts`, then redeploy. Update `Pricing.js` too.
-- **Change the 10 PM cutoff:** `CUTOFF_HOUR` in `rules.ts`, then redeploy. Update `BookSection.js` and `Terms.js` too.
+- **Change the 10 PM cutoff:** `CUTOFF_HOUR` in `rules.ts`, then redeploy. Update `Intro.js` and `Terms.js` too.
 - **Change the daily limit:** `max_pickups_per_day()` in the database.
 
 ## How payment works
