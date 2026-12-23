@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
 import { getAvailability, placeOrder } from './api/bookings';
+import { createCaptcha } from './api/turnstile';
 import { createCardForm, getCardToken } from './api/square';
 
 jest.mock('./api/bookings', () => ({
@@ -11,6 +12,7 @@ jest.mock('./api/bookings', () => ({
 }));
 
 // Stand-in for Square's card form, which only loads from their site.
+jest.mock('./api/turnstile', () => ({ createCaptcha: jest.fn() }));
 jest.mock('./api/square', () => ({ createCardForm: jest.fn(), getCardToken: jest.fn() }));
 
 const dayFromNow = (count) => {
@@ -33,6 +35,13 @@ beforeEach(() => {
     square: { applicationId: 'app', locationId: 'loc', scriptUrl: 'https://example.com/square.js' },
   });
 });
+
+const turnOnCaptcha = async () => {
+  getAvailability.mockResolvedValue({ ...(await getAvailability()), captchaSiteKey: 'site-key' });
+  const captcha = { reset: jest.fn(), remove: jest.fn() };
+  createCaptcha.mockImplementation(async (key, element, onToken) => { onToken('captcha-token'); return captcha; });
+  return captcha;
+};
 
 const openDay = () => document.querySelector('.react-datepicker__day:not(.react-datepicker__day--disabled)');
 
@@ -99,4 +108,23 @@ test('charges extras for every bag', async () => {
   await goToReview('417-555-0100', '3');
   expect(screen.getByText('Scent beads: 3 x $2')).toBeInTheDocument();
   expect(screen.getByText('Total: $116')).toBeInTheDocument(); // 3 x $35 + 3 x $2 + $5 same day
+});
+
+test('sends the CAPTCHA result and gets a new one after a failed try', async () => {
+  const captcha = await turnOnCaptcha();
+  placeOrder.mockClear();
+  placeOrder.mockRejectedValue(new Error('Your card was declined.'));
+  await goToReview();
+  userEvent.click(screen.getByText('Place Order'));
+
+  expect(await screen.findByText('Your card was declined.')).toBeInTheDocument();
+  expect(placeOrder.mock.calls[0][0].captchaToken).toBe('captcha-token');
+  await waitFor(() => expect(captcha.reset).toHaveBeenCalledTimes(1));
+});
+
+test("doesn't allow an order until the CAPTCHA passes", async () => {
+  await turnOnCaptcha();
+  createCaptcha.mockImplementation(async () => ({ reset: jest.fn(), remove: jest.fn() }));
+  await expect(goToReview()).rejects.toThrow(); // Place Order never becomes clickable
+  expect(screen.getByText('Place Order')).toBeDisabled();
 });

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { TermsText } from "./sections/Terms";
+import { createCaptcha } from "../api/turnstile";
 import { createCardForm, getCardToken } from "../api/square";
 
-export default function CheckoutFinal({pickupDate, dropoffDate, details, prices, square, submitting, onBack, onSubmit}) {
+export default function CheckoutFinal({pickupDate, dropoffDate, details, prices, square, captchaSiteKey, submitting, onBack, onSubmit}) {
     const cardElement = useRef(null);
     const [card, setCard] = useState(null);
     const [cardError, setCardError] = useState("");
@@ -33,6 +34,34 @@ export default function CheckoutFinal({pickupDate, dropoffDate, details, prices,
         };
     }, [square]);
 
+    const captchaElement = useRef(null);
+    const captcha = useRef(null);
+    const [captchaToken, setCaptchaToken] = useState("");
+
+    useEffect(() => {
+        if (!captchaSiteKey) return;
+        let closed = false;
+        const holder = document.createElement("div");
+        captchaElement.current.appendChild(holder);
+
+        createCaptcha(captchaSiteKey, holder, (token) => { if (!closed) setCaptchaToken(token); })
+            .then((created) => {
+                if (closed) created.remove();
+                else captcha.current = created;
+            })
+            .catch((problem) => {
+                console.error(problem);
+                if (!closed) setCardError("The security check didn't load. Please refresh the page and try again.");
+            });
+
+        return () => {
+            closed = true;
+            captcha.current?.remove();
+            captcha.current = null;
+            holder.remove();
+        };
+    }, [captchaSiteKey]);
+
     // Shown for review only. The server works out the real total.
     const bags = Number(details.bags);
     const sameDay = pickupDate.toDateString() === dropoffDate.toDateString();
@@ -48,7 +77,8 @@ export default function CheckoutFinal({pickupDate, dropoffDate, details, prices,
         setCheckingCard(true);
         try {
             const token = await getCardToken(card, details);
-            await onSubmit(token);
+            await onSubmit(token, captchaToken);
+            captcha.current?.reset(); // Each check only works once, so a retry needs a new one
         } catch (problem) {
             setCardError(problem.message);
         } finally {
@@ -85,9 +115,11 @@ export default function CheckoutFinal({pickupDate, dropoffDate, details, prices,
             before pickup and a ${total} charge after my laundry is dropped off.</span>
         </label>
 
+        <div className="captcha" ref={captchaElement} />
+
         <div className="checkout-buttons">
             <button type="button" onClick={onBack} disabled={busy}>Back</button>
-            <button type="submit" disabled={busy || !card}>
+            <button type="submit" disabled={busy || !card || (captchaSiteKey && !captchaToken)}>
                 {busy ? "Placing order..." : "Place Order"}
             </button>
         </div>

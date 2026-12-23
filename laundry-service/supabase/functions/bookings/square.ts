@@ -1,6 +1,6 @@
 // A small client for the Square endpoints we use.
 const env = (name: string) => Deno.env.get(name) ?? "";
-const live = env("SQUARE_ENVIRONMENT") === "production";
+export const live = env("SQUARE_ENVIRONMENT") === "production";
 const API_URL = env("SQUARE_API_URL") ||
   (live ? "https://connect.squareup.com" : "https://connect.squareupsandbox.com");
 

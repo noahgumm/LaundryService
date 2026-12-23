@@ -35,7 +35,7 @@ export default function Booking({pageIDHook}) {
 
     useEffect(() => { loadAvailability(); }, []);
 
-    const handleSubmit = async (cardToken) => {
+    const handleSubmit = async (cardToken, captchaToken) => {
         setError("");
         setSubmitting(true);
         try {
@@ -44,6 +44,7 @@ export default function Booking({pageIDHook}) {
                 bags: Number(details.bags),
                 requestId,
                 cardToken,
+                captchaToken,
                 cardConsent: true, // Checkout can't be submitted without ticking the box
                 pickupDate: toDateString(pickupDate),
                 dropoffDate: toDateString(dropoffDate),
@@ -147,6 +148,7 @@ export default function Booking({pageIDHook}) {
             details={details}
             prices={availability.prices}
             square={availability.square}
+            captchaSiteKey={availability.captchaSiteKey}
             submitting={submitting}
             onBack={decrementCheckoutStep}
             onSubmit={handleSubmit}

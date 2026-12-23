@@ -8,7 +8,8 @@ import {
   bookingWindow, calculateTotal, checkOrder, EXTRAS, MAX_BAGS, MAX_DAYS_TO_DROPOFF, PRICES,
 } from "./rules.ts";
 import { notifyPending } from "./notify.ts";
-import { CardDeclined, removeCard, saveCard, squareSettings } from "./square.ts";
+import { captchaSiteKey, passedCaptcha } from "./captcha.ts";
+import { CardDeclined, live, removeCard, saveCard, squareSettings } from "./square.ts";
 import {
   cancelOrder, deliverOrder, holdIfTomorrow, OrderProblem, placeDueHolds, placeHold,
 } from "./payments.ts";
@@ -21,6 +22,10 @@ const db = createClient(
   secretKeys.default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   { auth: { persistSession: false } },
 );
+
+// Real payments need the CAPTCHA, because bots use open card forms to test stolen cards.
+const bookingOpen = squareSettings !== null && (!live || captchaSiteKey !== null);
+if (squareSettings && !bookingOpen) console.error("Booking is closed: the TURNSTILE_ keys aren't set.");
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -36,7 +41,7 @@ async function getAvailability() {
   return reply({
     earliestPickup, latestPickup, fullDays: data,
     prices: PRICES, extras: EXTRAS, maxBags: MAX_BAGS, maxDaysToDropoff: MAX_DAYS_TO_DROPOFF,
-    square: squareSettings,
+    square: bookingOpen ? squareSettings : null, captchaSiteKey,
   });
 }
 
@@ -49,10 +54,14 @@ const confirmation = (order: any) => ({
 });
 
 async function placeOrder(req: Request) {
-  if (!squareSettings) return reply({ error: "Online booking isn't set up yet." }, 503);
-  const checked = checkOrder(await req.json().catch(() => null));
+  if (!bookingOpen) return reply({ error: "Online booking isn't set up yet." }, 503);
+  const input = await req.json().catch(() => null);
+  const checked = checkOrder(input);
   if ("error" in checked) return reply(checked, 400);
   const { order } = checked;
+  if (!await passedCaptcha(input.captchaToken)) {
+    return reply({ error: "We couldn't confirm you're not a bot. Please try again." }, 403);
+  }
 
   // Already booked, but the customer never got the answer. Don't save a second card.
   const { data: existing, error: lookupError } = await db.from("orders").select("*")

@@ -20,6 +20,7 @@ export function TermsText() {
         <ul>
             <li>Dry clean only items.</li>
             <li>Anything hazardous, or soiled with something hazardous.</li>
+            <li>Anything with bugs or parasites, such as bed bugs, fleas, lice, or roaches.</li>
         </ul>
         <h3>Prices and payment</h3>
         <ul>
@@ -27,13 +28,13 @@ export function TermsText() {
             <li>Payments are processed by Square. Your card is saved with Square for this order only.</li>
             <li>We place a hold for your total the day before pickup. If you book for the next day, the hold is placed right away.</li>
             <li>Your card is charged after your laundry is dropped off. If the hold has run out by then, we charge the saved card for the same total.</li>
-            <li>If your card is declined, we'll contact you. We may not be able to pick up until it's sorted out.</li>
+            <li>If your card is declined, we'll email you. We may not be able to pick up until it's sorted out.</li>
             <li>Your saved card is removed once your order is charged or canceled.</li>
         </ul>
         <h3>Changes and cancellations</h3>
         <ul>
             <li>You can cancel for free any time before your pickup. There are no cancellation fees.</li>
-            <li>To cancel or change an order, reply to your confirmation email.</li>
+            <li>To cancel or change an order, reply to your confirmation email or write to springfieldmobilelaundry@gmail.com.</li>
             <li>When we cancel an order, you aren't charged and we release any hold. Your bank decides how soon it disappears from your account.</li>
         </ul>
         <h3>Lost or damaged items</h3>
@@ -43,7 +44,7 @@ export function TermsText() {
         </ul>
         <h3>Your information</h3>
         <ul>
-            <li>We use your name, address, email and phone number to handle your order and contact you about it.</li>
+            <li>We use your name, address, email and phone number to handle your order. We contact you by email.</li>
             <li>Your card number goes straight to Square. We never see or store the full number.</li>
         </ul>
     </>);

@@ -118,6 +118,10 @@
   font-weight: 400;
 }
 
+.captcha:not(:empty) {
+  margin-top: 1.25rem;
+}
+
 .checkout summary {
   cursor: pointer;
   font-weight: 600;

@@ -1,24 +1,7 @@
+import { loadScript } from "./loadScript";
+
 // Loads Square's card form. The card number is typed into Square's own frame,
 // so it never touches this site.
-let scriptPromise;
-
-function loadScript(url) {
-    if (!scriptPromise) {
-        scriptPromise = new Promise((resolve, reject) => {
-            const script = document.createElement("script");
-            script.src = url;
-            script.onload = resolve;
-            script.onerror = () => {
-                script.remove();
-                scriptPromise = null; // Let the next visit try again
-                reject(new Error("Script didn't load"));
-            };
-            document.head.appendChild(script);
-        });
-    }
-    return scriptPromise;
-}
-
 export async function createCardForm(square, element) {
     await loadScript(square.scriptUrl);
     const payments = window.Square.payments(square.applicationId, square.locationId);
