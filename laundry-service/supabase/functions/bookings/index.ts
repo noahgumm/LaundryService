@@ -1,12 +1,15 @@
 // GET  /bookings        open dates and prices
 // POST /bookings        place an order
+// POST /bookings/area   check that we serve an address
 // POST /bookings/holds  place holds for tomorrow (runs on a schedule)
 // GET  /bookings/admin  your open orders
 // POST /bookings/admin  deliver, cancel, or try a card again
 import { createClient } from "@supabase/supabase-js";
 import {
-  bookingWindow, calculateTotal, checkOrder, EXTRAS, MAX_BAGS, MAX_DAYS_TO_DROPOFF, PRICES,
+  bookingWindow, calculateTotal, checkAddress, checkOrder, describeOptions, DETERGENTS, EXTRAS,
+  formatAddress, MAX_BAGS, MAX_DAYS_TO_DROPOFF, OWN, PRICES,
 } from "./rules.ts";
+import { AddressProblem, findArea } from "./area.ts";
 import { notifyPending } from "./notify.ts";
 import { captchaSiteKey, passedCaptcha } from "./captcha.ts";
 import { CardDeclined, live, removeCard, saveCard, squareSettings } from "./square.ts";
@@ -40,9 +43,15 @@ async function getAvailability() {
   if (error) throw new Error(error.message);
   return reply({
     earliestPickup, latestPickup, fullDays: data,
-    prices: PRICES, extras: EXTRAS, maxBags: MAX_BAGS, maxDaysToDropoff: MAX_DAYS_TO_DROPOFF,
+    prices: PRICES, detergents: DETERGENTS, extras: EXTRAS, own: OWN, maxBags: MAX_BAGS, maxDaysToDropoff: MAX_DAYS_TO_DROPOFF,
     square: bookingOpen ? squareSettings : null, captchaSiteKey,
   });
+}
+
+async function checkArea(req: Request) {
+  const checked = checkAddress(await req.json().catch(() => null));
+  if ("error" in checked) return reply(checked, 400);
+  return reply({ area: await findArea(checked.address) });
 }
 
 const confirmation = (order: any) => ({
@@ -69,6 +78,13 @@ async function placeOrder(req: Request) {
   if (lookupError) throw new Error(lookupError.message);
   if (existing) return reply(confirmation(existing));
 
+  // Checked again here, because the browser's answer can't be trusted with the price.
+  const area = await findArea(order.address);
+  const total = calculateTotal(order, area);
+  if (input.total !== total) {
+    return reply({ error: "Our prices or options just changed. Please refresh the page and try again." }, 409);
+  }
+
   let card;
   try {
     card = await saveCard(order.cardToken, order.name, order.email);
@@ -77,7 +93,6 @@ async function placeOrder(req: Request) {
     return reply({ error: "Your card wasn't accepted. Please check it or try another." }, 402);
   }
 
-  // The price is always worked out here, never taken from the browser.
   const { data, error } = await db.rpc("place_order", {
     p_request_id: order.requestId,
     p_pickup_date: order.pickupDate,
@@ -85,11 +100,11 @@ async function placeOrder(req: Request) {
     p_name: order.name,
     p_email: order.email,
     p_phone: order.phone,
-    p_address: order.address,
+    p_address: formatAddress(order.address),
     p_bags: order.bags,
-    p_extras: order.extras,
+    p_extras: describeOptions(order, area),
     p_notes: order.notes,
-    p_total_dollars: calculateTotal(order),
+    p_total_dollars: total,
     p_square_customer_id: card.customerId,
     p_square_card_id: card.cardId,
     p_card_label: card.label,
@@ -164,10 +179,12 @@ Deno.serve(async (req) => {
       await placeDueHolds(db);
       return reply({ ok: true });
     }
+    if (path.endsWith("/area") && req.method === "POST") return await checkArea(req);
     if (req.method === "GET") return await getAvailability();
     if (req.method === "POST") return await placeOrder(req);
     return reply({ error: "Not allowed." }, 405);
   } catch (problem) {
+    if (problem instanceof AddressProblem) return reply({ error: problem.message }, 400);
     console.error(problem);
     return reply({ error: "Something went wrong. Please try again." }, 500);
   }

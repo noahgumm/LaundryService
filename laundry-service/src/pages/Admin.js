@@ -56,7 +56,8 @@ export default function Admin() {
                     drop-off {fromDateString(order.dropoff_date).toLocaleDateString()}</p>
                 <p>{order.address}</p>
                 <p>{order.phone}, {order.email}</p>
-                <p>Bags: {order.bags}. Extras: {order.extras.join(", ") || "None"}</p>
+                <p>Bags: {order.bags}</p>
+                {order.extras.map((option) => <p key={option}>{option}</p>)}
                 {order.notes && <p>Notes: {order.notes}</p>}
                 <p>${order.total_dollars}. {paymentText[order.payment_status]} {order.card_label} {order.payment_error}</p>
                 <button disabled={busy} onClick={() => change(order, "deliver", order.payment_status === "none"

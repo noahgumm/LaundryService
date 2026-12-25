@@ -4,11 +4,13 @@ import "react-datepicker/dist/react-datepicker.css"
 import "../styles/bookingstyles.css"
 import CheckoutDetails from "./CheckoutDetails";
 import CheckoutFinal from "./CheckoutFInal";
-import { getAvailability, placeOrder, toDateString, fromDateString, addDays } from "../api/bookings";
+import { getAvailability, placeOrder, getCosts, toDateString, fromDateString, addDays } from "../api/bookings";
 
 const steps = ["Days", "Details", "Payment"];
 
-const emptyDetails = {name: "", email: "", phone: "", address: "", bags: 1, extras: [], notes: ""};
+const emptyDetails = {name: "", email: "", phone: "",
+    address: {street: "", unit: "", city: "", zip: ""},
+    bags: 1, detergent: "", extras: {}, notes: ""};
 
 export default function Booking({pageIDHook}) {
     const [dateRange, setDateRange] = useState([null, null]);
@@ -24,16 +26,24 @@ export default function Booking({pageIDHook}) {
 
     const [availability, setAvailability] = useState(null);
     const [details, setDetails] = useState(emptyDetails);
+    const [area, setArea] = useState(null); // "city" or "surrounding", once the address is checked
     const [requestId] = useState(() => crypto.randomUUID()); // Same ID on a retry, so it can't book twice
     const [submitting, setSubmitting] = useState(false);
     const [confirmation, setConfirmation] = useState(null);
     const [error, setError] = useState("");
 
     const loadAvailability = () => getAvailability()
-        .then(setAvailability)
+        .then((latest) => {
+            setAvailability(latest);
+            // Start on the default detergent, but keep a choice they already made.
+            setDetails((current) => ({...current, detergent: current.detergent || latest.detergents[0]}));
+        })
         .catch((problem) => setError(problem.message));
 
     useEffect(() => { loadAvailability(); }, []);
+
+    const sameDay = pickupDate && dropoffDate && toDateString(pickupDate) === toDateString(dropoffDate);
+    const costs = availability && getCosts({details, area, sameDay, prices: availability.prices, own: availability.own});
 
     const handleSubmit = async (cardToken, captchaToken) => {
         setError("");
@@ -42,6 +52,7 @@ export default function Booking({pageIDHook}) {
             setConfirmation(await placeOrder({
                 ...details,
                 bags: Number(details.bags),
+                total: costs.total,
                 requestId,
                 cardToken,
                 captchaToken,
@@ -66,6 +77,7 @@ export default function Booking({pageIDHook}) {
             <h1>You're booked!</h1>
             <p>Order #{confirmation.orderNumber}</p>
             <p>Pickup: {fromDateString(confirmation.pickupDate).toLocaleDateString()}. Leave your bags out before 8AM.</p>
+            <p>Tie every bag closed. Bags can't be ripped, torn, or overstuffed.</p>
             <p>Drop-off: {fromDateString(confirmation.dropoffDate).toLocaleDateString()}</p>
             <p>Total: ${confirmation.total}</p>
             <p>We're sending a confirmation to {confirmation.email}.</p>
@@ -134,11 +146,9 @@ export default function Booking({pageIDHook}) {
         <CheckoutDetails
             details={details}
             setDetails={setDetails}
-            extras={availability.extras}
-            extraPrice={availability.prices.extra}
-            maxBags={availability.maxBags}
+            options={availability}
             onBack={decrementCheckoutStep}
-            onNext={incrementCheckoutStep}
+            onNext={(checkedArea) => { setArea(checkedArea); incrementCheckoutStep(); }}
         />
         )}
         {checkoutStep === 2 && (
@@ -146,7 +156,11 @@ export default function Booking({pageIDHook}) {
             pickupDate={pickupDate}
             dropoffDate={dropoffDate}
             details={details}
+            area={area}
+            sameDay={sameDay}
+            costs={costs}
             prices={availability.prices}
+            own={availability.own}
             square={availability.square}
             captchaSiteKey={availability.captchaSiteKey}
             submitting={submitting}

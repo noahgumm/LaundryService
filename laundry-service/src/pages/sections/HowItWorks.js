@@ -7,7 +7,7 @@ export default function HowItWorks() {
                 <h2>How it works</h2>
                 <ol className="clothesline">
                     <li><strong>Schedule</strong> Pick your days here on the website.</li>
-                    <li><strong>Set it out</strong> Leave your bags on your front porch before 8AM.</li>
+                    <li><strong>Set it out</strong> Tie your bags closed and leave them on your front porch before 8AM.</li>
                     <li><strong>Get it back clean</strong> Your clothes are back on your porch on the day you picked.</li>
                 </ol>
                 <div className="why-us">

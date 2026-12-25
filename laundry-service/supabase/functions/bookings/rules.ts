@@ -3,15 +3,36 @@ export const PRICES = {
   bag: 35,
   sameDay: 5,
   extra: 2, // each, for every bag
+  surrounding: 10, // pickup outside the city limits. area.ts decides where that is.
 };
 
-export const EXTRAS = ["Stain treatment", "Scent beads", "Fabric softener"];
+// What customers can choose from. The checkout page builds itself from these lists.
+export const OWN = "I'm supplying my own"; // Always offered, and never charged
+export const DETERGENTS = ["All Free Clear Liquid Laundry Detergent"]; // The first one is the default
+export const EXTRAS = [
+  {
+    name: "Stain treatment",
+    choices: ["Our stain remover"],
+    note: "Keep items that need stain treatment separate from the rest of your laundry.",
+  },
+  {
+    name: "Scent beads",
+    choices: ["Downy Unstopables No. 26", "Downy Unstopables No. 15", "Downy Light Ocean Mist"],
+  },
+  {
+    name: "Fabric softener",
+    choices: ["Ultra Downy", "All Free Clear", "Suavitel Morning Sun"],
+  },
+];
 
 export const MAX_BAGS = 10;
 const BOOK_AHEAD_DAYS = 60;
 const CUTOFF_HOUR = 22; // 10 PM, Springfield time. Update Intro.js and Terms.js if this changes.
 // A Square hold lasts 7 days and is placed the day before pickup, so keep this at 5 or less.
 export const MAX_DAYS_TO_DROPOFF = 5;
+
+export type Area = "city" | "surrounding";
+export type Address = { street: string; unit: string; city: string; zip: string };
 
 export type Order = {
   requestId: string;
@@ -20,9 +41,10 @@ export type Order = {
   name: string;
   email: string;
   phone: string;
-  address: string;
+  address: Address;
   bags: number;
-  extras: string[];
+  detergent: string;
+  extras: Record<string, string>; // Such as { "Scent beads": "Downy Light Ocean Mist" }
   notes: string;
   cardToken: string;
 };
@@ -64,10 +86,40 @@ export function bookingWindow(now = new Date()) {
   return { earliestPickup: addDays(today, daysAhead), latestPickup: addDays(today, BOOK_AHEAD_DAYS) };
 }
 
-export function calculateTotal(order: Order): number {
+export function calculateTotal(order: Order, area: Area): number {
+  const paidExtras = Object.values(order.extras).filter((choice) => choice !== OWN).length;
   return order.bags * PRICES.bag +
-    order.bags * order.extras.length * PRICES.extra +
-    (order.pickupDate === order.dropoffDate ? PRICES.sameDay : 0);
+    order.bags * paidExtras * PRICES.extra +
+    (order.pickupDate === order.dropoffDate ? PRICES.sameDay : 0) +
+    (area === "surrounding" ? PRICES.surrounding : 0);
+}
+
+export const formatAddress = ({ street, unit, city, zip }: Address) =>
+  [street, unit, city, `MO ${zip}`].filter(Boolean).join(", ");
+
+// The wash choices in words, for the orders page, the sheet, and the emails.
+export function describeOptions(order: Order, area: Area): string[] {
+  const inWords = (choice: string) => (choice === OWN ? "customer's own" : choice);
+  return [
+    `Detergent: ${inWords(order.detergent)}`,
+    ...Object.entries(order.extras).map(([name, choice]) => `${name}: ${inWords(choice)}`),
+    ...(area === "surrounding" ? [`Outside the city (+$${PRICES.surrounding})`] : []),
+  ];
+}
+
+const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+// One line only: these end up in email subjects and headers.
+const line = (value: unknown) => text(value).replace(/\s+/g, " ");
+
+export function checkAddress(input: any): { address: Address } | { error: string } {
+  const address = {
+    street: line(input?.street), unit: line(input?.unit), city: line(input?.city), zip: line(input?.zip),
+  };
+  if (!address.street || address.street.length > 100) return { error: "Please enter your street address." };
+  if (address.unit.length > 30) return { error: "Please shorten your apartment or unit." };
+  if (!address.city || address.city.length > 50) return { error: "Please enter your city." };
+  if (!/^\d{5}$/.test(address.zip)) return { error: "Please enter your 5 digit ZIP code." };
+  return { address };
 }
 
 // Returns a clean order, or a message to show the customer. With pickNewDay, the site
@@ -76,9 +128,8 @@ export function checkOrder(
   input: any,
   now = new Date(),
 ): { order: Order } | { error: string; pickNewDay?: boolean } {
-  const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-  // One line only: these end up in email subjects and headers.
-  const line = (value: unknown) => text(value).replace(/\s+/g, " ");
+  const checkedAddress = checkAddress(input?.address);
+  if ("error" in checkedAddress) return checkedAddress;
 
   const order: Order = {
     requestId: text(input?.requestId),
@@ -87,9 +138,10 @@ export function checkOrder(
     name: line(input?.name),
     email: line(input?.email),
     phone: line(input?.phone),
-    address: line(input?.address),
+    address: checkedAddress.address,
     bags: input?.bags,
-    extras: EXTRAS.filter((extra) => Array.isArray(input?.extras) && input.extras.includes(extra)),
+    detergent: text(input?.detergent),
+    extras: {},
     notes: text(input?.notes),
     cardToken: text(input?.cardToken),
   };
@@ -117,9 +169,15 @@ export function checkOrder(
   if (order.phone.replace(/\D/g, "").length < 10 || order.phone.length > 30) {
     return { error: "Please enter a phone number with area code." };
   }
-  if (!order.address || order.address.length > 200) return { error: "Please enter your address." };
   if (!Number.isInteger(order.bags) || order.bags < 1 || order.bags > MAX_BAGS) {
     return { error: `Please choose between 1 and ${MAX_BAGS} bags.` };
+  }
+  if (![...DETERGENTS, OWN].includes(order.detergent)) return { error: "Please choose a detergent." };
+  for (const { name, choices } of EXTRAS) {
+    const choice = input?.extras?.[name];
+    if (choice === undefined) continue;
+    if (![...choices, OWN].includes(choice)) return { error: `Please choose an option for ${name.toLowerCase()}.` };
+    order.extras[name] = choice;
   }
   if (order.notes.length > 500) return { error: "Please keep notes under 500 characters." };
 

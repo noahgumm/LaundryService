@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
-import { getAvailability, placeOrder } from './api/bookings';
+import { checkArea, getAvailability, placeOrder } from './api/bookings';
 import { createCaptcha } from './api/turnstile';
 import { createCardForm, getCardToken } from './api/square';
 
@@ -9,6 +9,7 @@ jest.mock('./api/bookings', () => ({
   ...jest.requireActual('./api/bookings'),
   getAvailability: jest.fn(),
   placeOrder: jest.fn(),
+  checkArea: jest.fn(),
 }));
 
 // Stand-in for Square's card form, which only loads from their site.
@@ -21,6 +22,7 @@ const dayFromNow = (count) => {
 };
 
 beforeEach(() => {
+  checkArea.mockResolvedValue({ area: 'city' });
   Object.defineProperty(window, 'crypto', { value: { randomUUID: () => 'test-id' }, configurable: true });
   createCardForm.mockResolvedValue({ destroy: jest.fn() });
   getCardToken.mockResolvedValue('card-token');
@@ -28,8 +30,13 @@ beforeEach(() => {
     earliestPickup: dayFromNow(1),
     latestPickup: dayFromNow(60),
     fullDays: [],
-    prices: { bag: 35, sameDay: 5, extra: 2 },
-    extras: ['Stain treatment', 'Scent beads', 'Fabric softener'],
+    prices: { bag: 35, sameDay: 5, extra: 2, surrounding: 10 },
+    detergents: ['House Detergent'],
+    extras: [
+      { name: 'Stain treatment', choices: ['Our stain remover'], note: 'Keep them separate.' },
+      { name: 'Scent beads', choices: ['Ocean', 'Forest'] },
+    ],
+    own: "I'm supplying my own",
     maxBags: 10,
     maxDaysToDropoff: 5,
     square: { applicationId: 'app', locationId: 'loc', scriptUrl: 'https://example.com/square.js' },
@@ -45,7 +52,7 @@ const turnOnCaptcha = async () => {
 
 const openDay = () => document.querySelector('.react-datepicker__day:not(.react-datepicker__day--disabled)');
 
-async function goToReview(phone = '417-555-0100', bags = '1') {
+async function goToReview({ phone = '417-555-0100', bags = '1', scent = /^Ocean/ } = {}) {
   render(<App />);
   userEvent.click(screen.getByText('Schedule Pickup'));
   await screen.findByText('Choose your pickup day');
@@ -55,11 +62,15 @@ async function goToReview(phone = '417-555-0100', bags = '1') {
   userEvent.type(screen.getByLabelText(/^Name/), 'Pat');
   userEvent.type(screen.getByLabelText(/^Email/), 'pat@example.com');
   userEvent.type(screen.getByLabelText(/^Phone/), phone);
-  userEvent.type(screen.getByLabelText(/^Pickup address/), '1 Main St');
+  userEvent.type(screen.getByLabelText(/^Street/), '1 Main St');
+  userEvent.type(screen.getByLabelText(/^City/), 'Springfield');
+  userEvent.type(screen.getByLabelText(/^ZIP/), '65806');
   userEvent.clear(screen.getByLabelText(/bags/));
   userEvent.type(screen.getByLabelText(/bags/), bags);
   userEvent.click(screen.getByLabelText('Scent beads'));
+  if (scent) userEvent.click(within(screen.getByRole('radiogroup')).getByLabelText(scent));
   userEvent.click(screen.getByText('Next'));
+  await waitFor(() => expect(screen.queryByRole('alert') || screen.queryByText('Place Order')).toBeInTheDocument());
   if (!screen.queryByText('Place Order')) return;
   userEvent.click(screen.getByLabelText(/Save my card/));
   await waitFor(() => expect(screen.getByText('Place Order')).toBeEnabled());
@@ -76,7 +87,7 @@ test('books a same day order', async () => {
   expect(await screen.findByText("You're booked!")).toBeInTheDocument();
   const order = placeOrder.mock.calls[0][0];
   expect(order.pickupDate).toBe(order.dropoffDate);
-  expect(order).toMatchObject({ requestId: 'test-id', cardToken: 'card-token', bags: 1, extras: ['Scent beads'] });
+  expect(order).toMatchObject({ requestId: 'test-id', cardToken: 'card-token', bags: 1, total: 42, detergent: 'House Detergent', extras: { 'Scent beads': 'Ocean' } });
 });
 
 test('sends the customer back to the dates if the day fills up', async () => {
@@ -99,14 +110,14 @@ test("shows card problems without placing the order", async () => {
 });
 
 test('asks for a full phone number before the payment step', async () => {
-  await goToReview('555-0100');
+  await goToReview({ phone: '555-0100' });
   expect(screen.getByRole('alert')).toHaveTextContent('phone number with area code');
   expect(screen.queryByText('Place Order')).not.toBeInTheDocument();
 });
 
 test('charges extras for every bag', async () => {
-  await goToReview('417-555-0100', '3');
-  expect(screen.getByText('Scent beads: 3 x $2')).toBeInTheDocument();
+  await goToReview({ bags: '3' });
+  expect(screen.getByText('Scent beads: Ocean, 3 x $2')).toBeInTheDocument();
   expect(screen.getByText('Total: $116')).toBeInTheDocument(); // 3 x $35 + 3 x $2 + $5 same day
 });
 
@@ -127,4 +138,29 @@ test("doesn't allow an order until the CAPTCHA passes", async () => {
   createCaptcha.mockImplementation(async () => ({ reset: jest.fn(), remove: jest.fn() }));
   await expect(goToReview()).rejects.toThrow(); // Place Order never becomes clickable
   expect(screen.getByText('Place Order')).toBeDisabled();
+});
+
+test('adds the surrounding area fee', async () => {
+  checkArea.mockResolvedValue({ area: 'surrounding' });
+  await goToReview();
+  expect(screen.getByText('Pickup outside Springfield city limits: $10')).toBeInTheDocument();
+  expect(screen.getByText('Total: $52')).toBeInTheDocument();
+});
+
+test("stops at the address if we don't serve it", async () => {
+  checkArea.mockRejectedValue(new Error('That address is outside our service area.'));
+  await goToReview();
+  expect(screen.getByRole('alert')).toHaveTextContent('outside our service area');
+  expect(screen.queryByText('Place Order')).not.toBeInTheDocument();
+});
+
+test("doesn't charge for an extra the customer supplies", async () => {
+  await goToReview({ bags: '3', scent: /^I'm supplying/ });
+  expect(screen.getByText('Scent beads: Your own, no charge')).toBeInTheDocument();
+  expect(screen.getByText('Total: $110')).toBeInTheDocument();
+});
+
+test('asks which product to use for a ticked extra', async () => {
+  await goToReview({ scent: null });
+  expect(screen.getByRole('alert')).toHaveTextContent('choose an option for scent beads');
 });

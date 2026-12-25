@@ -3,13 +3,15 @@ import "../../styles/faqstyles.css"
 // Written the way people search. Keep the answers in step with Pricing.js and Terms.js.
 const questions = [
     ["How much does laundry pickup and delivery cost in Springfield, MO?",
-        "$35 for each 13 gallon bag, with pickup and delivery included. Same day delivery adds $5 to the order. Stain treatment, scent beads, and fabric softener are $2 each, per bag."],
+        "$35 for each 13 gallon bag, with pickup and delivery included. Same day delivery adds $5 to the order. Stain treatment, scent beads, and fabric softener are $2 each, per bag. Pickups outside the Springfield city limits add $10 to the order."],
     ["Do you offer same day laundry service?",
         "Yes. Book by 10PM the night before and leave your bags out before 8AM. We'll have your clean laundry back on your porch by 10PM that day."],
     ["What areas do you serve?",
-        "We pick up and deliver within the city of Springfield, Missouri."],
+        "We serve Springfield, Missouri, and the surrounding area, up to about 15 miles from downtown. Pickups outside the city limits add $10 to the order. We check your address when you book, so you'll see the full price first."],
     ["How much laundry fits in a 13 gallon bag?",
-        "It's the size of a standard tall kitchen trash bag. If your laundry doesn't fit in one, just add another bag when you book."],
+        "It's the size of a standard tall kitchen trash bag. If your laundry doesn't fit in one, just add another bag when you book. Bags can't be ripped, torn, or overstuffed, and each one must be tied closed."],
+    ["What detergent and wash settings do you use?",
+        "We use All Free Clear Liquid Laundry Detergent, cold water, and a normal cycle unless you ask for something else. You can choose your scent beads and fabric softener when you book, or supply your own products at no extra charge."],
     ["Is there anything you can't wash?",
         "Yes. We can't take dry clean only items, anything hazardous, or anything with bugs or parasites, such as bed bugs, fleas, lice, or roaches."],
     ["Do I need to be home for pickup or delivery?",

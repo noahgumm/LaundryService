@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { TermsText } from "./sections/Terms";
 import { createCaptcha } from "../api/turnstile";
 import { createCardForm, getCardToken } from "../api/square";
+import { formatAddress } from "../api/bookings";
 
-export default function CheckoutFinal({pickupDate, dropoffDate, details, prices, square, captchaSiteKey, submitting, onBack, onSubmit}) {
+export default function CheckoutFinal({pickupDate, dropoffDate, details, area, sameDay, costs, prices, own, square, captchaSiteKey, submitting, onBack, onSubmit}) {
     const cardElement = useRef(null);
     const [card, setCard] = useState(null);
     const [cardError, setCardError] = useState("");
@@ -62,12 +63,8 @@ export default function CheckoutFinal({pickupDate, dropoffDate, details, prices,
         };
     }, [captchaSiteKey]);
 
-    // Shown for review only. The server works out the real total.
-    const bags = Number(details.bags);
-    const sameDay = pickupDate.toDateString() === dropoffDate.toDateString();
-    const total = bags * prices.bag
-        + bags * details.extras.length * prices.extra
-        + (sameDay ? prices.sameDay : 0);
+    const {bags, extras, total} = costs;
+    const inWords = (choice) => (choice === own ? "Your own" : choice);
 
     const busy = submitting || checkingCard;
 
@@ -92,12 +89,16 @@ export default function CheckoutFinal({pickupDate, dropoffDate, details, prices,
             <p>Pickup: {pickupDate.toLocaleDateString()}</p>
             <p>Drop-off: {dropoffDate.toLocaleDateString()}</p>
             <p>{details.name}, {details.email}, {details.phone}</p>
-            <p>{details.address}</p>
+            <p>{formatAddress(details.address)}</p>
             {details.notes && <p>Notes: {details.notes}</p>}
 
             <p>Bags: {bags} x ${prices.bag}</p>
-            {details.extras.map((extra) => <p key={extra}>{extra}: {bags} x ${prices.extra}</p>)}
+            <p>Detergent: {inWords(details.detergent)}, included</p>
+            {extras.map(({name, choice, cost}) => (
+                <p key={name}>{name}: {inWords(choice)}, {cost ? `${bags} x $${prices.extra}` : "no charge"}</p>
+            ))}
             {sameDay && <p>Same day drop off: ${prices.sameDay}</p>}
+            {area === "surrounding" && <p>Pickup outside Springfield city limits: ${prices.surrounding}</p>}
             <p className="receipt-total"><strong>Total: ${total}</strong></p>
         </div>
 

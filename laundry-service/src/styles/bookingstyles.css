@@ -70,7 +70,7 @@
   font-weight: 600;
 }
 
-.checkout input:not([type="checkbox"]),
+.checkout input:not([type="checkbox"], [type="radio"]),
 .checkout textarea {
   display: block;
   width: 100%;
@@ -82,7 +82,8 @@
   font: inherit;
 }
 
-.checkout input[type="checkbox"] {
+.checkout input[type="checkbox"],
+.checkout input[type="radio"] {
   flex: none;
   width: 1.3rem;
   height: 1.3rem;
@@ -91,9 +92,9 @@
 }
 
 .checkout fieldset {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem 1.5rem;
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
   margin: 0 0 1.1rem;
   padding: 0.8rem 1rem 1rem;
   border: 2px solid #000;
@@ -115,6 +116,45 @@
 .checkout .consent {
   align-items: flex-start;
   margin-top: 1.25rem;
+  font-weight: 400;
+}
+
+.checkout .field-note {
+  margin: 0 0 1.1rem;
+}
+
+.checkout input + .field-note {
+  margin-top: -0.6rem;
+}
+
+.checkout label + .field-note {
+  margin-bottom: 0.25rem;
+}
+
+.checkout form h2 {
+  margin-top: 1.5rem;
+}
+
+.city-and-zip {
+  display: grid;
+  grid-template-columns: 1fr 8rem;
+  gap: 1rem;
+}
+
+/* The products under an extra once it's ticked */
+.extra-choices {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.6rem 0 0.4rem 0.6rem;
+  padding-left: 1.2rem;
+  border-left: 4px solid var(--mint-deep);
+}
+
+.extra-choices .field-note {
+  margin: 0;
+}
+
+.checkout .extra-choices label {
   font-weight: 400;
 }
 

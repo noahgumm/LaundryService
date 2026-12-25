@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { checkArea } from "../api/bookings";
 
 // The server checks these too. Catching them here means nobody gets sent back from payment.
-function findProblem({name, email, phone, address}) {
+function findProblem({name, email, phone, address, extras}) {
     if (!name.trim()) return "Please enter your name.";
     if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email.trim())) {
         return "Please enter a valid email address, such as name@example.com.";
@@ -9,31 +10,64 @@ function findProblem({name, email, phone, address}) {
     if (phone.replace(/\D/g, "").length < 10) {
         return "Please enter your phone number with area code, such as 417-555-0100.";
     }
-    if (!address.trim()) return "Please enter your pickup address.";
+    if (!address.street.trim() || !address.city.trim()) return "Please enter your pickup address.";
+    if (!/^\d{5}$/.test(address.zip.trim())) return "Please enter your 5 digit ZIP code.";
+    const unfinished = Object.keys(extras).find((extra) => !extras[extra]);
+    if (unfinished) return `Please choose an option for ${unfinished.toLowerCase()}.`;
     return "";
 }
 
-export default function CheckoutDetails({details, setDetails, extras, extraPrice, maxBags, onBack, onNext}) {
+// One product from a list, or their own. A price of 0 means it's included.
+function ProductChoices({name, choices, own, price, value, onChoose}) {
+    const priceText = price ? `+$${price} per bag` : "included";
+    return [...choices, own].map((choice) => (
+        <label key={choice}>
+            <input type="radio" name={name} required checked={value === choice} onChange={() => onChoose(choice)} />
+            <span>{choice} ({choice === own ? "no charge" : priceText})</span>
+        </label>
+    ));
+}
+
+export default function CheckoutDetails({details, setDetails, options, onBack, onNext}) {
+    const {detergents, extras, own, prices, maxBags} = options;
     const [error, setError] = useState("");
+    const [checking, setChecking] = useState(false);
 
     const handleChange = (event) => {
         const {name, value} = event.target;
         setDetails({...details, [name]: value});
     }
 
-    const toggleExtra = (extra) => {
-        const chosen = details.extras.includes(extra)
-            ? details.extras.filter((item) => item !== extra)
-            : [...details.extras, extra];
-        setDetails({...details, extras: chosen});
+    const handleAddressChange = (event) => {
+        const {name, value} = event.target;
+        setDetails({...details, address: {...details.address, [name]: value}});
     }
 
-    const handleSubmit = (event) => {
+    const setExtra = (extra, choice) => setDetails({...details, extras: {...details.extras, [extra]: choice}});
+
+    const toggleExtra = (extra) => {
+        if (!(extra in details.extras)) return setExtra(extra, ""); // Added, but nothing chosen yet
+        const {[extra]: removed, ...others} = details.extras;
+        setDetails({...details, extras: others});
+    }
+
+    const handleSubmit = async (event) => {
         event.preventDefault();
         const problem = findProblem(details);
         setError(problem);
-        if (!problem) onNext();
+        if (problem) return;
+
+        setChecking(true);
+        try {
+            const {area} = await checkArea(details.address);
+            onNext(area);
+        } catch (problem) {
+            setError(problem.message);
+            setChecking(false);
+        }
     }
+
+    const usingOwn = [details.detergent, ...Object.values(details.extras)].includes(own);
 
     return (<form className="checkout-userinfo" onSubmit={handleSubmit}>
         <div>
@@ -52,36 +86,80 @@ export default function CheckoutDetails({details, setDetails, extras, extraPrice
                 placeholder="417-555-0100"
                 value={details.phone} onChange={handleChange} />
         </div>
+
+        <h2>Pickup address</h2>
+        <p>We serve Springfield and nearby towns in Missouri. Pickups outside the city limits
+            add ${prices.surrounding} to the order. We'll check your address when you press Next.</p>
         <div>
-            <label htmlFor="address">Pickup address (Springfield city only)</label>
-            <input id="address" name="address" autoComplete="street-address" maxLength={200} required
-                value={details.address} onChange={handleChange} />
+            <label htmlFor="street">Street address</label>
+            <input id="street" name="street" autoComplete="address-line1" maxLength={100} required
+                placeholder="123 S Main Ave"
+                value={details.address.street} onChange={handleAddressChange} />
         </div>
+        <div>
+            <label htmlFor="unit">Apartment or unit (optional)</label>
+            <input id="unit" name="unit" autoComplete="address-line2" maxLength={30}
+                value={details.address.unit} onChange={handleAddressChange} />
+        </div>
+        <div className="city-and-zip">
+            <div>
+                <label htmlFor="city">City</label>
+                <input id="city" name="city" autoComplete="address-level2" maxLength={50} required
+                    value={details.address.city} onChange={handleAddressChange} />
+            </div>
+            <div>
+                <label htmlFor="zip">ZIP code</label>
+                <input id="zip" name="zip" autoComplete="postal-code" inputMode="numeric" maxLength={5} required
+                    value={details.address.zip} onChange={handleAddressChange} />
+            </div>
+        </div>
+
+        <h2>Your laundry</h2>
         <div>
             <label htmlFor="bags">13 gallon bags</label>
-            <input id="bags" name="bags" type="number" min={1} max={maxBags} required
+            <input id="bags" name="bags" type="number" min={1} max={maxBags} required aria-describedby="bag-rules"
                 value={details.bags} onChange={handleChange} />
+            <p id="bag-rules" className="field-note">Bags can't have rips or tears, and can't be overstuffed.
+                Every bag must be tied closed.</p>
         </div>
         <fieldset>
-            <legend>Extras (+${extraPrice} each, per bag)</legend>
-            {extras.map((extra) => (
-                <label key={extra}>
-                    <input type="checkbox" checked={details.extras.includes(extra)}
-                        onChange={() => toggleExtra(extra)} />
-                    {extra}
-                </label>
-            ))}
+            <legend>Detergent</legend>
+            <ProductChoices name="detergent" choices={detergents} own={own} price={0} value={details.detergent}
+                onChoose={(choice) => setDetails({...details, detergent: choice})} />
         </fieldset>
+        <fieldset>
+            <legend>Extras (+${prices.extra} each, per bag)</legend>
+            {extras.map((extra) => {
+                const added = extra.name in details.extras;
+                return (<div key={extra.name}>
+                    <label>
+                        <input type="checkbox" checked={added} onChange={() => toggleExtra(extra.name)} />
+                        {extra.name}
+                    </label>
+                    {added && (
+                        <div className="extra-choices" role="radiogroup" aria-label={`${extra.name} options`}>
+                            {extra.note && <p className="field-note">{extra.note}</p>}
+                            <ProductChoices name={extra.name} choices={extra.choices} own={own} price={prices.extra}
+                                value={details.extras[extra.name]} onChoose={(choice) => setExtra(extra.name, choice)} />
+                        </div>
+                    )}
+                </div>);
+            })}
+        </fieldset>
+        {usingOwn && <p className="field-note">Leave the products you're supplying next to your bags.</p>}
         <div>
             <label htmlFor="notes">Notes</label>
-            <textarea id="notes" name="notes" maxLength={500}
+            <p id="wash-settings" className="field-note">We wash in cold water on a normal cycle unless you ask
+                for something else here.</p>
+            <textarea id="notes" name="notes" maxLength={500} rows={4} aria-describedby="wash-settings"
+                placeholder="Any special wash settings you prefer? For example, warm water or a delicate cycle."
                 value={details.notes} onChange={handleChange} />
         </div>
 
         {error && <p role="alert">{error}</p>}
         <div className="checkout-buttons">
             <button type="button" onClick={onBack}>Back</button>
-            <button type="submit">Next</button>
+            <button type="submit" disabled={checking}>{checking ? "Checking address..." : "Next"}</button>
         </div>
     </form>);
 }

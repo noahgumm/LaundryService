@@ -30,6 +30,29 @@ export const placeOrder = (order) => request({
     body: JSON.stringify(order),
 });
 
+// Answers { area: "city" } or { area: "surrounding" }, or fails with a message to show.
+export const checkArea = (address) => request({
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(address),
+}, "/area");
+
+// Shown for review only. The server works out the price itself and stops the order if it differs.
+export function getCosts({details, area, sameDay, prices, own}) {
+    const bags = Number(details.bags);
+    const extras = Object.entries(details.extras).map(([name, choice]) => (
+        {name, choice, cost: choice === own ? 0 : bags * prices.extra}
+    ));
+    const total = bags * prices.bag
+        + extras.reduce((sum, extra) => sum + extra.cost, 0)
+        + (sameDay ? prices.sameDay : 0)
+        + (area === "surrounding" ? prices.surrounding : 0);
+    return {bags, extras, total};
+}
+
+export const formatAddress = ({street, unit, city, zip}) =>
+    [street, unit, city, `MO ${zip}`].filter(Boolean).join(", ");
+
 export const getOrders = (password) => request({
     headers: { "x-admin-password": password },
 }, "/admin");

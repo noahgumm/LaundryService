@@ -58,14 +58,25 @@
         "addressRegion": "MO",
         "addressCountry": "US"
       },
-      "areaServed": {
-        "@type": "City",
-        "name": "Springfield",
-        "containedInPlace": {
-          "@type": "State",
-          "name": "Missouri"
+      "areaServed": [
+        {
+          "@type": "City",
+          "name": "Springfield",
+          "containedInPlace": {
+            "@type": "State",
+            "name": "Missouri"
+          }
+        },
+        {
+          "@type": "GeoCircle",
+          "geoMidpoint": {
+            "@type": "GeoCoordinates",
+            "latitude": 37.209,
+            "longitude": -93.2923
+          },
+          "geoRadius": "24140"
         }
-      },
+      ],
       "priceRange": "$35 per bag",
       "paymentAccepted": "Credit card, debit card",
       "makesOffer": [
@@ -85,6 +96,12 @@
           "@type": "Offer",
           "name": "Wash extra, per bag (added to an order)",
           "price": "2.00",
+          "priceCurrency": "USD"
+        },
+        {
+          "@type": "Offer",
+          "name": "Pickup outside the Springfield city limits (added to an order)",
+          "price": "10.00",
           "priceCurrency": "USD"
         }
       ]

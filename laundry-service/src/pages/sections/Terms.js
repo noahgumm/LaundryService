@@ -6,7 +6,8 @@ export function TermsText() {
     return (<>
         <h3>Booking</h3>
         <ul>
-            <li>We only serve addresses in the city of Springfield, MO. Orders outside the city are canceled, and you aren't charged.</li>
+            <li>We serve Springfield, MO, and the surrounding area, up to about 15 miles from downtown. Pickups outside the Springfield city limits add $10 to the order.</li>
+            <li>Your address is checked when you book. We can't take orders outside our service area.</li>
             <li>Pickups can be booked up to 60 days ahead. Book by 10PM for pickup the next day.</li>
             <li>Pickups are limited each day. A booking is confirmed once you get an order number.</li>
         </ul>
@@ -15,6 +16,17 @@ export function TermsText() {
             <li>Leave your bags on your front porch before 8AM on your pickup day. If they aren't out when we arrive, your order is canceled.</li>
             <li>You choose the drop off day, up to 5 days after pickup.</li>
             <li>Same day drop off orders are left on your front porch by 10PM.</li>
+        </ul>
+        <h3>Your bags</h3>
+        <ul>
+            <li>Use 13 gallon bags with no rips or tears.</li>
+            <li>Don't overstuff them. Every bag must be tied closed.</li>
+            <li>Keep items that need stain treatment separate from the rest of your laundry.</li>
+        </ul>
+        <h3>How we wash</h3>
+        <ul>
+            <li>We use cold water and a normal wash cycle unless you ask for something else in your order notes.</li>
+            <li>You can supply your own detergent, stain remover, scent beads, or fabric softener. Leave them next to your bags. There's no charge for an extra when you supply the product.</li>
         </ul>
         <h3>What we can't wash</h3>
         <ul>

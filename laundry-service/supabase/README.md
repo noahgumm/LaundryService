@@ -33,15 +33,6 @@ At developer.squareup.com, create an application. From its **Sandbox** credentia
 application ID, access token, and location ID. The access token is a password: it only goes
 in `supabase/functions/.env`.
 
-## CAPTCHA
-
-In Cloudflare, open Turnstile and add a widget in Managed mode. Add these hostnames:
-`springfieldmobilelaundry.com`, `www.springfieldmobilelaundry.com` and `localhost`. Put its keys
-in `supabase/functions/.env` as `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
-
-It's optional in sandbox. With `SQUARE_ENVIRONMENT=production`, booking stays closed until both
-keys are set, because bots use open card forms to test stolen cards.
-
 ## 4. Booking function
 
 Fill in `supabase/functions/.env`, using `.env.example` there as the list of what's needed.
@@ -61,9 +52,8 @@ Cloudflare builds the site whenever `main` is pushed to GitHub. Build settings:
 - Root directory: `laundry-service`
 - Build command: `CI=false npm run build` (a dependency's warning stops the build otherwise)
 - Deploy command: `npx wrangler deploy`
-- Build variable: `REACT_APP_BOOKING_API`, the same value as in `.env.local`
 
-Pushing only updates the
+The live site reads the booking address from `.env.production`. Pushing only updates the
 website. After changing anything in `supabase/`, also run `db push --remote` (for new
 migrations) or `functions deploy bookings`.
 
@@ -80,8 +70,14 @@ Your orders page is your site's address with `/#admin` on the end.
 - **Refunds:** use the Square Dashboard.
 - **Check for unsent emails:** a blank `notified_at` means something didn't go through. The
   function's logs say why. Each new order retries anything unsent from the last 7 days.
-- **Change prices:** `functions/bookings/rules.ts`, then redeploy. Update `Pricing.js`, `Faq.js` and `public/index.html` too.
-- **Change the 10 PM cutoff:** `CUTOFF_HOUR` in `rules.ts`, then redeploy. Update `Intro.js`, `Faq.js` and `Terms.js` too.
+- **Change prices:** `functions/bookings/rules.ts`, then redeploy. Update `Pricing.js` too.
+- **Change the detergents, scents, or softeners:** the lists in `functions/bookings/rules.ts`, then
+  redeploy. Checkout updates itself. The FAQ names the detergent too (`Faq.js`).
+- **Change the service area:** `MAX_MILES` in `functions/bookings/area.ts`, then redeploy. Update
+  `Faq.js`, `Terms.js`, and `geoRadius` (in meters) in `public/index.html` too.
+- **Address not found:** the free Census lookup misses some real addresses, mostly newer homes.
+  Those customers are asked to email you.
+- **Change the 10 PM cutoff:** `CUTOFF_HOUR` in `rules.ts`, then redeploy. Update `BookSection.js` and `Terms.js` too.
 - **Change the daily limit:** `max_pickups_per_day()` in the database.
 
 ## How payment works

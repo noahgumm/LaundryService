@@ -13,7 +13,7 @@ export default function Pricing() {
                     </thead>
                     <tbody>
                         <tr>
-                            <td><strong>13 gallon bag loads</strong> Standard wash and dry. One 13 gallon bag worth of fabrics.</td>
+                            <td><strong>13 gallon bag loads</strong> Standard wash and dry, with detergent included. Bags must be tied closed, with no rips or tears.</td>
                             <td>$35</td>
                         </tr>
                         <tr>
@@ -21,8 +21,12 @@ export default function Pricing() {
                             <td>+$5</td>
                         </tr>
                         <tr>
-                            <td><strong>Wash extras</strong> Stain treatment, scent beads, or fabric softener. Each one is priced per bag.</td>
+                            <td><strong>Wash extras</strong> Stain treatment, scent beads, or fabric softener. Each one is priced per bag, or free if you supply your own.</td>
                             <td>+$2</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Surrounding area pickup</strong> For addresses outside the Springfield city limits. Added once per order.</td>
+                            <td>+$10</td>
                         </tr>
                     </tbody>
                 </table>
