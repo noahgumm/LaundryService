@@ -8,7 +8,7 @@ export default function HowItWorks() {
                 <ol className="clothesline">
                     <li><strong>Schedule</strong> Pick your days here on the website.</li>
                     <li><strong>Set it out</strong> Tie your bags closed and leave them on your front porch before 8AM.</li>
-                    <li><strong>Get it back clean</strong> Your clothes are back on your porch on the day you picked.</li>
+                    <li><strong>Get it back clean</strong> Your clothes are washed, dried, folded, and back on your porch on the day you picked.</li>
                 </ol>
                 <div className="why-us">
                     <h2>Why choose Springfield Mobile Laundry Services?</h2>

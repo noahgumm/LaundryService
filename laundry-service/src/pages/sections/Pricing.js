@@ -13,7 +13,7 @@ export default function Pricing({pageIDHook}) {
                     </thead>
                     <tbody>
                         <tr>
-                            <td><strong>13 gallon bag loads</strong> Standard wash and dry, with detergent included. Bags must be tied closed, with no rips or tears.</td>
+                            <td><strong>13 gallon bag loads</strong> Wash, dry, and fold, with detergent included. Bags must be tied closed, with no rips or tears.</td>
                             <td>$35</td>
                         </tr>
                         <tr>
