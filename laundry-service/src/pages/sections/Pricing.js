@@ -1,6 +1,6 @@
 import "../../styles/pricingstyles.css"
 
-export default function Pricing() {
+export default function Pricing({pageIDHook}) {
         return <div className="section" id="pricing">
             <div className="price-sign">
                 <h2>Pricing</h2>
@@ -30,6 +30,7 @@ export default function Pricing() {
                         </tr>
                     </tbody>
                 </table>
+                <button className="scheduleButton" onClick={() => pageIDHook(1)}>Schedule Pickup</button>
             </div>
         </div>;
 }

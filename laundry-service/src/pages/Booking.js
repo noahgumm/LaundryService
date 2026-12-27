@@ -4,7 +4,8 @@ import "react-datepicker/dist/react-datepicker.css"
 import "../styles/bookingstyles.css"
 import CheckoutDetails from "./CheckoutDetails";
 import CheckoutFinal from "./CheckoutFInal";
-import { getAvailability, placeOrder, getCosts, toDateString, fromDateString, addDays } from "../api/bookings";
+import { getAvailability, placeOrder, getCosts, newRequestId, toDateString, fromDateString, addDays } from "../api/bookings";
+import { loadDraft, saveDraft, clearDraft } from "../api/draft";
 
 const steps = ["Days", "Details", "Payment"];
 
@@ -12,31 +13,54 @@ const emptyDetails = {name: "", email: "", phone: "",
     address: {street: "", unit: "", city: "", zip: ""},
     bags: 1, detergent: "", extras: {}, notes: ""};
 
-export default function Booking({pageIDHook}) {
-    const [dateRange, setDateRange] = useState([null, null]);
+// pageID is the booking step: 1, 2, or 3. pageIDHook(0) goes to the front page.
+export default function Booking({pageID, pageIDHook}) {
+    const [draft] = useState(loadDraft);
+    const [dateRange, setDateRange] = useState(() =>
+        (draft?.dates || [null, null]).map((date) => date && fromDateString(date)));
     const [pickupDate, dropoffDate] = dateRange;
 
     const handleDateChange = (update) => {
         setDateRange(update);}
 
-    const [checkoutStep, setCheckoutStep] = useState(0);
-
-    const incrementCheckoutStep = () => setCheckoutStep(checkoutStep + 1)
-    const decrementCheckoutStep = () => setCheckoutStep(checkoutStep - 1)
-
     const [availability, setAvailability] = useState(null);
-    const [details, setDetails] = useState(emptyDetails);
-    const [area, setArea] = useState(null); // "city" or "surrounding", once the address is checked
-    const [requestId] = useState(() => crypto.randomUUID()); // Same ID on a retry, so it can't book twice
+    const [details, setDetails] = useState(draft?.details || emptyDetails);
+    const [area, setArea] = useState(draft?.area || null); // "city" or "surrounding", once the details are checked
+    const [requestId] = useState(() => draft?.requestId || newRequestId()); // Same ID on a retry, so it can't book twice
     const [submitting, setSubmitting] = useState(false);
     const [confirmation, setConfirmation] = useState(null);
     const [error, setError] = useState("");
+
+    // The browser's Forward button can ask for a step that isn't ready yet, so stop at the unfinished one.
+    const lastReadyStep = !(pickupDate && dropoffDate) ? 0 : !area ? 1 : 2;
+    const checkoutStep = Math.min(pageID - 1, lastReadyStep);
+    const goToStep = (step) => pageIDHook(step + 1);
+
+    const changeDetails = (changed) => {
+        setDetails(changed);
+        setArea(null); // Checked again when they press Next
+    }
+
+    useEffect(() => {
+        if (confirmation) clearDraft();
+        else saveDraft({dates: dateRange.map((date) => date && toDateString(date)), details, area, requestId});
+    }, [dateRange, details, area, requestId, confirmation]);
+
+    // After booking, Back goes to the front page instead of the finished order's steps.
+    useEffect(() => {
+        if (confirmation && pageID < 3) pageIDHook(0);
+    }, [confirmation, pageID, pageIDHook]);
 
     const loadAvailability = () => getAvailability()
         .then((latest) => {
             setAvailability(latest);
             // Start on the default detergent, but keep a choice they already made.
             setDetails((current) => ({...current, detergent: current.detergent || latest.detergents[0]}));
+            // A saved pickup day may have filled up or passed since.
+            setDateRange((current) => {
+                const day = current[0] && toDateString(current[0]);
+                return day && (day < latest.earliestPickup || latest.fullDays.includes(day)) ? [null, null] : current;
+            });
         })
         .catch((problem) => setError(problem.message));
 
@@ -64,7 +88,7 @@ export default function Booking({pageIDHook}) {
             setError(problem.message);
             if (problem.pickNewDay) {
                 setDateRange([null, null]);
-                setCheckoutStep(0);
+                goToStep(0);
                 loadAvailability();
             }
         } finally {
@@ -138,17 +162,17 @@ export default function Booking({pageIDHook}) {
             )}
             <div className="checkout-buttons">
                 <button onClick={() => pageIDHook(0)}>Back</button>
-                <button onClick={incrementCheckoutStep} disabled={!pickupDate || !dropoffDate}>Next</button>
+                <button onClick={() => goToStep(1)} disabled={!pickupDate || !dropoffDate}>Next</button>
             </div>
         </div>
         )}
         {checkoutStep === 1 && (
         <CheckoutDetails
             details={details}
-            setDetails={setDetails}
+            setDetails={changeDetails}
             options={availability}
-            onBack={decrementCheckoutStep}
-            onNext={(checkedArea) => { setArea(checkedArea); incrementCheckoutStep(); }}
+            onBack={() => goToStep(0)}
+            onNext={(checkedArea) => { setArea(checkedArea); goToStep(2); }}
         />
         )}
         {checkoutStep === 2 && (
@@ -164,7 +188,7 @@ export default function Booking({pageIDHook}) {
             square={availability.square}
             captchaSiteKey={availability.captchaSiteKey}
             submitting={submitting}
-            onBack={decrementCheckoutStep}
+            onBack={() => goToStep(1)}
             onSubmit={handleSubmit}
         />
         )}

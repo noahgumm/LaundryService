@@ -64,6 +64,15 @@ export const changeOrder = (password, id, action) => request({
     body: JSON.stringify({ id, action }),
 }, "/admin");
 
+// A random ID for an order. crypto.randomUUID() would do this, but older phones and in-app browsers lack it.
+export function newRequestId() {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40; // These two lines mark it as a standard random ID
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    return hex.replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
+}
+
 // The server uses "YYYY-MM-DD". Build it from local parts, because toISOString()
 // switches to UTC and can land on the wrong day.
 export function toDateString(date) {

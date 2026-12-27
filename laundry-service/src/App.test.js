@@ -23,7 +23,12 @@ const dayFromNow = (count) => {
 
 beforeEach(() => {
   checkArea.mockResolvedValue({ area: 'city' });
-  Object.defineProperty(window, 'crypto', { value: { randomUUID: () => 'test-id' }, configurable: true });
+  // No randomUUID, like older phones and pages opened without https.
+  const { randomFillSync } = require('crypto');
+  Object.defineProperty(window, 'crypto', { value: { getRandomValues: (bytes) => randomFillSync(bytes) }, configurable: true });
+  window.scrollTo = jest.fn();
+  window.history.replaceState(null, '');
+  sessionStorage.clear();
   createCardForm.mockResolvedValue({ destroy: jest.fn() });
   getCardToken.mockResolvedValue('card-token');
   getAvailability.mockResolvedValue({
@@ -54,7 +59,7 @@ const openDay = () => document.querySelector('.react-datepicker__day:not(.react-
 
 async function goToReview({ phone = '417-555-0100', bags = '1', scent = /^Ocean/ } = {}) {
   render(<App />);
-  userEvent.click(screen.getByText('Schedule Pickup'));
+  userEvent.click(screen.getAllByText('Schedule Pickup')[0]);
   await screen.findByText('Choose your pickup day');
   userEvent.click(openDay());
   userEvent.click(openDay()); // Same day twice: same day drop off
@@ -87,7 +92,7 @@ test('books a same day order', async () => {
   expect(await screen.findByText("You're booked!")).toBeInTheDocument();
   const order = placeOrder.mock.calls[0][0];
   expect(order.pickupDate).toBe(order.dropoffDate);
-  expect(order).toMatchObject({ requestId: 'test-id', cardToken: 'card-token', bags: 1, total: 42, detergent: 'House Detergent', extras: { 'Scent beads': 'Ocean' } });
+  expect(order).toMatchObject({ requestId: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/), cardToken: 'card-token', bags: 1, total: 42, detergent: 'House Detergent', extras: { 'Scent beads': 'Ocean' } });
 });
 
 test('sends the customer back to the dates if the day fills up', async () => {
@@ -96,7 +101,7 @@ test('sends the customer back to the dates if the day fills up', async () => {
   userEvent.click(screen.getByText('Place Order'));
 
   expect(await screen.findByText(/filled up/)).toBeInTheDocument();
-  expect(screen.getByText('Choose your pickup day')).toBeInTheDocument();
+  expect(await screen.findByText('Choose your pickup day')).toBeInTheDocument();
 });
 
 test("shows card problems without placing the order", async () => {
@@ -163,4 +168,32 @@ test("doesn't charge for an extra the customer supplies", async () => {
 test('asks which product to use for a ticked extra', async () => {
   await goToReview({ scent: null });
   expect(screen.getByRole('alert')).toHaveTextContent('choose an option for scent beads');
+});
+
+test("the phone's Back button goes back one step and keeps the details", async () => {
+  await goToReview();
+  window.history.back();
+  expect(await screen.findByLabelText(/^Name/)).toHaveValue('Pat');
+  window.history.back();
+  expect(await screen.findByText('Your days are set')).toBeInTheDocument();
+  window.history.back();
+  expect(await screen.findByText('How it works')).toBeInTheDocument();
+
+  userEvent.click(screen.getAllByText('Schedule Pickup')[1]); // The one under the prices
+  expect(await screen.findByText('Your days are set')).toBeInTheDocument();
+  userEvent.click(screen.getByText('Next'));
+  expect(screen.getByLabelText(/^Name/)).toHaveValue('Pat');
+});
+
+test('forgets the saved details once the order is placed', async () => {
+  placeOrder.mockResolvedValue({
+    orderNumber: 1001, pickupDate: dayFromNow(1), dropoffDate: dayFromNow(1), email: 'pat@example.com', total: 42,
+  });
+  await goToReview();
+  expect(sessionStorage).toHaveLength(1);
+  userEvent.click(screen.getByText('Place Order'));
+  await screen.findByText("You're booked!");
+  expect(sessionStorage).toHaveLength(0);
+  window.history.back();
+  expect(await screen.findByText('How it works')).toBeInTheDocument();
 });

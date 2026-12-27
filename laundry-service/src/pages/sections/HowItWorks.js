@@ -14,7 +14,7 @@ export default function HowItWorks() {
                     <h2>Why choose Springfield Mobile Laundry Services?</h2>
                     <ul>
                         <li>Our services are speedy!</li>
-                        <li>Small owner-operated business run by a Springfield local!</li>
+                        <li>Small owner-operated business run by Noah, a Springfield local!</li>
                         <li>Services are secure. You aren't charged until your drop off is confirmed!</li>
                     </ul>
                 </div>

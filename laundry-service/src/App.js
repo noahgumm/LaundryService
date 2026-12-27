@@ -7,12 +7,33 @@ import Terms from './pages/sections/Terms';
 import Booking from "./pages/Booking"
 import './styles/App.css';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+
+// 0 is the front page. 1, 2, and 3 are the booking steps. Each one gets its own place in the
+// browser's history, so the phone's Back button goes back one step instead of leaving the site.
+const pageFromHistory = () => (typeof window === "undefined" ? 0 : window.history.state?.pageID || 0);
 
 function App() {
-  const [pageID, setPageID] = useState(0);
+  const [pageID, setPageID] = useState(pageFromHistory);
 
-  const setPageIDHook = (ID) => setPageID(ID);
+  useEffect(() => {
+    const handleHistory = () => setPageID(pageFromHistory());
+    window.addEventListener("popstate", handleHistory);
+    return () => window.removeEventListener("popstate", handleHistory);
+  }, []);
+
+  useEffect(() => {
+    if (pageID > 0) window.scrollTo(0, 0);
+  }, [pageID]);
+
+  const setPageIDHook = (ID) => {
+    if (ID > pageID) {
+      window.history.pushState({pageID: ID}, "");
+      setPageID(ID);
+    } else if (ID < pageID) {
+      window.history.go(ID - pageID); // handleHistory takes it from there
+    }
+  };
 
   if(pageID === 0){
       return (
@@ -20,18 +41,17 @@ function App() {
         <NavBar />
         <Intro pageIDHook = {setPageIDHook}/>
         <HowItWorks />
-        <Pricing />
+        <Pricing pageIDHook = {setPageIDHook}/>
         <Faq />
         <Terms />
       </div>
     );
-  } else if(pageID === 1) {
-    return (
-      <div className="App">
-        <Booking pageIDHook = {setPageIDHook}/>
-      </div>
-    );
   }
+  return (
+    <div className="App">
+      <Booking pageID = {pageID} pageIDHook = {setPageIDHook}/>
+    </div>
+  );
 }
 
 export default App;
