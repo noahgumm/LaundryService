@@ -13,7 +13,7 @@ export default function Pricing({pageIDHook}) {
                     </thead>
                     <tbody>
                         <tr>
-                            <td><strong>13 gallon bag loads</strong> Wash, dry, and fold, with detergent included. Bags must be tied closed, with no rips or tears.</td>
+                            <td><strong>13 gallon bag loads</strong> Wash, dry, and fold, with our standard detergent included. Bags must be tied closed, with no rips or tears.</td>
                             <td>$35</td>
                         </tr>
                         <tr>
@@ -21,7 +21,7 @@ export default function Pricing({pageIDHook}) {
                             <td>+$5</td>
                         </tr>
                         <tr>
-                            <td><strong>Wash extras</strong> Stain treatment, scent beads, or fabric softener. Each one is priced per bag, or free if you supply your own.</td>
+                            <td><strong>Wash extras</strong> Stain treatment, scent beads, fabric softener, or Diva Glamorous Wash detergent. Each one is priced per bag, or free if you supply your own.</td>
                             <td>+$2</td>
                         </tr>
                         <tr>

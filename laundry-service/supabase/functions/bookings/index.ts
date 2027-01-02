@@ -7,7 +7,7 @@
 import { createClient } from "@supabase/supabase-js";
 import {
   bookingWindow, calculateTotal, checkAddress, checkOrder, describeOptions, DETERGENTS, EXTRAS,
-  formatAddress, MAX_BAGS, MAX_DAYS_TO_DROPOFF, OWN, PRICES,
+  formatAddress, MAX_BAGS, MAX_DAYS_TO_DROPOFF, OWN, PREMIUM_DETERGENTS, PRICES,
 } from "./rules.ts";
 import { AddressProblem, findArea } from "./area.ts";
 import { notifyPending } from "./notify.ts";
@@ -43,7 +43,7 @@ async function getAvailability() {
   if (error) throw new Error(error.message);
   return reply({
     earliestPickup, latestPickup, fullDays: data,
-    prices: PRICES, detergents: DETERGENTS, extras: EXTRAS, own: OWN, maxBags: MAX_BAGS, maxDaysToDropoff: MAX_DAYS_TO_DROPOFF,
+    prices: PRICES, detergents: DETERGENTS, premiumDetergents: PREMIUM_DETERGENTS, extras: EXTRAS, own: OWN, maxBags: MAX_BAGS, maxDaysToDropoff: MAX_DAYS_TO_DROPOFF,
     square: bookingOpen ? squareSettings : null, captchaSiteKey,
   });
 }

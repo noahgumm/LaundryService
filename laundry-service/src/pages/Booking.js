@@ -67,7 +67,7 @@ export default function Booking({pageID, pageIDHook}) {
     useEffect(() => { loadAvailability(); }, []);
 
     const sameDay = pickupDate && dropoffDate && toDateString(pickupDate) === toDateString(dropoffDate);
-    const costs = availability && getCosts({details, area, sameDay, prices: availability.prices, own: availability.own});
+    const costs = availability && getCosts({...availability, details, area, sameDay});
 
     const handleSubmit = async (cardToken, captchaToken) => {
         setError("");

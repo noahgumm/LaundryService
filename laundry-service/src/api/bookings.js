@@ -38,16 +38,18 @@ export const checkArea = (address) => request({
 }, "/area");
 
 // Shown for review only. The server works out the price itself and stops the order if it differs.
-export function getCosts({details, area, sameDay, prices, own}) {
+export function getCosts({details, area, sameDay, prices, own, premiumDetergents = []}) {
     const bags = Number(details.bags);
     const extras = Object.entries(details.extras).map(([name, choice]) => (
         {name, choice, cost: choice === own ? 0 : bags * prices.extra}
     ));
+    const detergentCost = premiumDetergents.includes(details.detergent) ? bags * prices.extra : 0;
     const total = bags * prices.bag
+        + detergentCost
         + extras.reduce((sum, extra) => sum + extra.cost, 0)
         + (sameDay ? prices.sameDay : 0)
         + (area === "surrounding" ? prices.surrounding : 0);
-    return {bags, extras, total};
+    return {bags, detergentCost, extras, total};
 }
 
 export const formatAddress = ({street, unit, city, zip}) =>

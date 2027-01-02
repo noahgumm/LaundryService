@@ -17,19 +17,22 @@ function findProblem({name, email, phone, address, extras}) {
     return "";
 }
 
-// One product from a list, or their own. A price of 0 means it's included.
-function ProductChoices({name, choices, own, price, value, onChoose}) {
-    const priceText = price ? `+$${price} per bag` : "included";
+// One product from a list, or their own. getPrice gives the price per bag, or 0 if it's included.
+function ProductChoices({name, choices, own, getPrice, value, onChoose}) {
+    const priceText = (choice) => {
+        if (choice === own) return "no charge";
+        return getPrice(choice) ? `+$${getPrice(choice)} per bag` : "included";
+    };
     return [...choices, own].map((choice) => (
         <label key={choice}>
             <input type="radio" name={name} required checked={value === choice} onChange={() => onChoose(choice)} />
-            <span>{choice} ({choice === own ? "no charge" : priceText})</span>
+            <span>{choice} ({priceText(choice)})</span>
         </label>
     ));
 }
 
 export default function CheckoutDetails({details, setDetails, options, onBack, onNext}) {
-    const {detergents, extras, own, prices, maxBags} = options;
+    const {detergents, premiumDetergents = [], extras, own, prices, maxBags} = options;
     const [error, setError] = useState("");
     const [checking, setChecking] = useState(false);
 
@@ -124,7 +127,8 @@ export default function CheckoutDetails({details, setDetails, options, onBack, o
         </div>
         <fieldset>
             <legend>Detergent</legend>
-            <ProductChoices name="detergent" choices={detergents} own={own} price={0} value={details.detergent}
+            <ProductChoices name="detergent" choices={[...detergents, ...premiumDetergents]} own={own}
+                getPrice={(choice) => (premiumDetergents.includes(choice) ? prices.extra : 0)} value={details.detergent}
                 onChoose={(choice) => setDetails({...details, detergent: choice})} />
         </fieldset>
         <fieldset>
@@ -139,7 +143,7 @@ export default function CheckoutDetails({details, setDetails, options, onBack, o
                     {added && (
                         <div className="extra-choices" role="radiogroup" aria-label={`${extra.name} options`}>
                             {extra.note && <p className="field-note">{extra.note}</p>}
-                            <ProductChoices name={extra.name} choices={extra.choices} own={own} price={prices.extra}
+                            <ProductChoices name={extra.name} choices={extra.choices} own={own} getPrice={() => prices.extra}
                                 value={details.extras[extra.name]} onChoose={(choice) => setExtra(extra.name, choice)} />
                         </div>
                     )}

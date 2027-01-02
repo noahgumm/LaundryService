@@ -63,8 +63,10 @@ export default function CheckoutFinal({pickupDate, dropoffDate, details, area, s
         };
     }, [captchaSiteKey]);
 
-    const {bags, extras, total} = costs;
+    const {bags, detergentCost, extras, total} = costs;
     const inWords = (choice) => (choice === own ? "Your own" : choice);
+
+    const extraPrice = (cost) => (cost ? `${bags} x $${prices.extra}` : "no charge");
 
     const busy = submitting || checkingCard;
 
@@ -93,9 +95,9 @@ export default function CheckoutFinal({pickupDate, dropoffDate, details, area, s
             {details.notes && <p>Notes: {details.notes}</p>}
 
             <p>Bags: {bags} x ${prices.bag}</p>
-            <p>Detergent: {inWords(details.detergent)}, included</p>
+            <p>Detergent: {inWords(details.detergent)}, {detergentCost || details.detergent === own ? extraPrice(detergentCost) : "included"}</p>
             {extras.map(({name, choice, cost}) => (
-                <p key={name}>{name}: {inWords(choice)}, {cost ? `${bags} x $${prices.extra}` : "no charge"}</p>
+                <p key={name}>{name}: {inWords(choice)}, {extraPrice(cost)}</p>
             ))}
             {sameDay && <p>Same day drop off: ${prices.sameDay}</p>}
             {area === "surrounding" && <p>Pickup outside Springfield city limits: ${prices.surrounding}</p>}

@@ -8,7 +8,8 @@ export const PRICES = {
 
 // What customers can choose from. The checkout page builds itself from these lists.
 export const OWN = "I'm supplying my own"; // Always offered, and never charged
-export const DETERGENTS = ["All Free Clear Liquid Laundry Detergent"]; // The first one is the default
+export const DETERGENTS = ["All Free Clear Liquid Laundry Detergent"]; // Included. The first one is the default.
+export const PREMIUM_DETERGENTS = ["Tyler Candle Company Diva Glamorous Wash"]; // Cost the same as an extra, per bag
 export const EXTRAS = [
   {
     name: "Stain treatment",
@@ -87,7 +88,8 @@ export function bookingWindow(now = new Date()) {
 }
 
 export function calculateTotal(order: Order, area: Area): number {
-  const paidExtras = Object.values(order.extras).filter((choice) => choice !== OWN).length;
+  const paidExtras = Object.values(order.extras).filter((choice) => choice !== OWN).length +
+    (PREMIUM_DETERGENTS.includes(order.detergent) ? 1 : 0);
   return order.bags * PRICES.bag +
     order.bags * paidExtras * PRICES.extra +
     (order.pickupDate === order.dropoffDate ? PRICES.sameDay : 0) +
@@ -172,7 +174,9 @@ export function checkOrder(
   if (!Number.isInteger(order.bags) || order.bags < 1 || order.bags > MAX_BAGS) {
     return { error: `Please choose between 1 and ${MAX_BAGS} bags.` };
   }
-  if (![...DETERGENTS, OWN].includes(order.detergent)) return { error: "Please choose a detergent." };
+  if (![...DETERGENTS, ...PREMIUM_DETERGENTS, OWN].includes(order.detergent)) {
+    return { error: "Please choose a detergent." };
+  }
   for (const { name, choices } of EXTRAS) {
     const choice = input?.extras?.[name];
     if (choice === undefined) continue;

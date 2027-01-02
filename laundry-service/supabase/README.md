@@ -72,7 +72,8 @@ Your orders page is your site's address with `/#admin` on the end.
   function's logs say why. Each new order retries anything unsent from the last 7 days.
 - **Change prices:** `functions/bookings/rules.ts`, then redeploy. Update `Pricing.js` too.
 - **Change the detergents, scents, or softeners:** the lists in `functions/bookings/rules.ts`, then
-  redeploy. Checkout updates itself. The FAQ names the detergent too (`Faq.js`).
+  redeploy. Checkout updates itself. `PREMIUM_DETERGENTS` cost the same as an extra.
+  The FAQ and price list name the detergents too (`Faq.js`, `Pricing.js`).
 - **Change the service area:** `MAX_MILES` in `functions/bookings/area.ts`, then redeploy. Update
   `Faq.js`, `Terms.js`, and `geoRadius` (in meters) in `public/index.html` too.
 - **Address not found:** the free Census lookup misses some real addresses, mostly newer homes.

@@ -37,6 +37,7 @@ beforeEach(() => {
     fullDays: [],
     prices: { bag: 35, sameDay: 5, extra: 2, surrounding: 10 },
     detergents: ['House Detergent'],
+    premiumDetergents: ['Fancy Detergent'],
     extras: [
       { name: 'Stain treatment', choices: ['Our stain remover'], note: 'Keep them separate.' },
       { name: 'Scent beads', choices: ['Ocean', 'Forest'] },
@@ -57,7 +58,7 @@ const turnOnCaptcha = async () => {
 
 const openDay = () => document.querySelector('.react-datepicker__day:not(.react-datepicker__day--disabled)');
 
-async function goToReview({ phone = '417-555-0100', bags = '1', scent = /^Ocean/ } = {}) {
+async function goToReview({ phone = '417-555-0100', bags = '1', scent = /^Ocean/, detergent = /^House/ } = {}) {
   render(<App />);
   userEvent.click(screen.getAllByText('Schedule Pickup')[0]);
   await screen.findByText('Choose your pickup day');
@@ -72,6 +73,7 @@ async function goToReview({ phone = '417-555-0100', bags = '1', scent = /^Ocean/
   userEvent.type(screen.getByLabelText(/^ZIP/), '65806');
   userEvent.clear(screen.getByLabelText(/bags/));
   userEvent.type(screen.getByLabelText(/bags/), bags);
+  userEvent.click(screen.getByLabelText(detergent));
   userEvent.click(screen.getByLabelText('Scent beads'));
   if (scent) userEvent.click(within(screen.getByRole('radiogroup')).getByLabelText(scent));
   userEvent.click(screen.getByText('Next'));
@@ -196,4 +198,18 @@ test('forgets the saved details once the order is placed', async () => {
   expect(sessionStorage).toHaveLength(0);
   window.history.back();
   expect(await screen.findByText('How it works')).toBeInTheDocument();
+});
+
+test('charges for a premium detergent on every bag', async () => {
+  await goToReview({ bags: '3', detergent: /^Fancy Detergent \(\+\$2 per bag\)/ });
+  expect(screen.getByText('Detergent: Fancy Detergent, 3 x $2')).toBeInTheDocument();
+  expect(screen.getByText('Total: $122')).toBeInTheDocument(); // 3 x $35 + 3 x $2 + 3 x $2 + $5 same day
+});
+
+test('still works if the server has no premium detergents', async () => {
+  const { premiumDetergents, ...older } = await getAvailability();
+  getAvailability.mockResolvedValue(older);
+  await goToReview();
+  expect(screen.getByText('Detergent: House Detergent, included')).toBeInTheDocument();
+  expect(screen.getByText('Total: $42')).toBeInTheDocument();
 });
